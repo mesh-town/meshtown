@@ -1,4 +1,5 @@
 use super::*;
+use crate::web_gui::page_proof::test_support::proof_reply;
 use std::io::{Read, Write};
 
 #[test]
@@ -117,7 +118,7 @@ fn two_parts(
 fn a_stream_gives_the_body_as_it_arrives() {
     let head = b"HTTP/1.0 200 OK\r\nA: b\r\n\r\nfirst".to_vec();
     let (port, go, server) = two_parts(head, b" second");
-    let (code, mut body) = stream_within(Duration::from_secs(5), port, "T", "/x").unwrap();
+    let (code, mut body) = stream_within(Duration::from_secs(5), port, "", "/x").unwrap();
     assert_eq!(code, 200);
     let mut first = [0u8; 5];
     body.read_exact(&mut first).unwrap();
@@ -139,7 +140,7 @@ fn a_head_without_an_end_is_not_a_node() {
         if !long {
             go.send(()).unwrap();
         }
-        let got = stream_within(Duration::from_secs(5), port, "T", "/x");
+        let got = stream_within(Duration::from_secs(5), port, "", "/x");
         assert!(matches!(got, Err(LinkError::NotNode)), "long head: {long}");
         let _ = go.send(());
         server.join().unwrap();
@@ -162,4 +163,132 @@ fn a_head_split_between_reads_is_whole() {
     let (code, mut body) = read_head(&mut page).expect("a head");
     page.read_to_end(&mut body).expect("the rest");
     assert_eq!((code, body.as_slice()), (200, &b"body"[..]));
+}
+
+use crate::web_gui::page_proof::stranger::{Stranger, STRANGER_ANSWERS};
+
+const TOKEN: &str = "0123456789ABCDEFGHJKMNPQRSTVWXYZ0123456789ABCDEFGHJK";
+
+#[test]
+fn token_is_not_sent_to_a_stranger_on_the_page_port() {
+    for answer in STRANGER_ANSWERS {
+        let stranger = Stranger::start(answer);
+        let got = call_within(
+            Duration::from_secs(5),
+            stranger.port,
+            TOKEN,
+            "GET",
+            "/api/state",
+            None,
+        );
+        assert!(!stranger.saw(TOKEN), "{answer}: {got:?}");
+        assert!(
+            matches!(got, Err(LinkError::NotProven)),
+            "{answer}: {got:?}"
+        );
+    }
+}
+
+#[test]
+fn a_stream_sends_no_token_to_a_stranger() {
+    for answer in STRANGER_ANSWERS {
+        let stranger = Stranger::start(answer);
+        let got = stream_within(Duration::from_secs(5), stranger.port, TOKEN, "/x");
+        assert!(!stranger.saw(TOKEN), "{answer}");
+        assert!(matches!(got, Err(LinkError::NotProven)), "{answer}");
+    }
+}
+
+/// A node that proves `TOKEN`, then answers one request; it gives the text of that request.
+fn proving_node() -> (u16, std::thread::JoinHandle<String>) {
+    let l = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let port = l.local_addr().unwrap().port();
+    let server = std::thread::spawn(move || {
+        let (mut conn, _) = l.accept().unwrap();
+        let mut buf = [0u8; 2048];
+        let n = conn.read(&mut buf).unwrap();
+        let proof = proof_reply(&buf[..n], TOKEN, port).expect("the proof request first");
+        assert!(!String::from_utf8_lossy(&buf[..n]).contains(TOKEN));
+        conn.write_all(proof.as_bytes()).unwrap();
+        let n = conn.read(&mut buf).unwrap();
+        let _ = conn.write_all(b"HTTP/1.0 200 OK\r\n\r\nyes");
+        String::from_utf8_lossy(&buf[..n]).into_owned()
+    });
+    (port, server)
+}
+
+#[test]
+fn token_follows_the_proof_on_the_same_connection() {
+    let (port, server) = proving_node();
+    let got = call_within(Duration::from_secs(5), port, TOKEN, "GET", "/x", None);
+    assert_eq!(got.unwrap(), (200, "yes".to_string()));
+    let request = server.join().unwrap();
+    assert!(request.starts_with("GET /x HTTP/1.0\r\n"), "{request}");
+    assert!(request.contains(TOKEN), "{request}");
+}
+
+#[test]
+fn slow_proof_ends_at_the_deadline() {
+    let l = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let port = l.local_addr().unwrap().port();
+    let server = std::thread::spawn(move || {
+        let (mut conn, _) = l.accept().unwrap();
+        let _ = conn.read(&mut [0u8; 1024]);
+        // Each byte arrives in time for one read; the whole reply does not arrive.
+        for byte in b"HTTP/1.1 200 OK\r\nContent-Length: 76\r\nA: bbbbbbbbbbbbbbbbbbbb" {
+            if conn.write_all(&[*byte]).is_err() {
+                return;
+            }
+            std::thread::sleep(Duration::from_millis(100));
+        }
+    });
+    let started = std::time::Instant::now();
+    let got = call_within(Duration::from_millis(500), port, TOKEN, "GET", "/x", None);
+    assert!(matches!(got, Err(LinkError::Io(_))), "{got:?}");
+    assert!(started.elapsed() < Duration::from_secs(3));
+    server.join().unwrap();
+}
+
+#[test]
+fn long_proof_reply_is_refused() {
+    let head = [b"HTTP/1.1 200 OK\r\nA: ".to_vec(), vec![b'a'; 9000]].concat();
+    let (port, go, server) = two_parts(head, b"");
+    let got = call_within(Duration::from_secs(5), port, TOKEN, "GET", "/x", None);
+    assert!(matches!(got, Err(LinkError::NotProven)), "{got:?}");
+    let _ = go.send(());
+    server.join().unwrap();
+}
+
+#[test]
+fn request_without_a_token_needs_no_proof() {
+    let (port, go, server) = two_parts(b"HTTP/1.0 200 OK\r\n\r\nopen".to_vec(), b"");
+    go.send(()).unwrap();
+    let got = call_within(Duration::from_secs(5), port, "", "GET", "/x", None);
+    assert_eq!(got.unwrap(), (200, "open".to_string()));
+    server.join().unwrap();
+}
+
+#[test]
+fn a_node_proves_only_its_own_token() {
+    let stranger = Stranger::start(STRANGER_ANSWERS[0]);
+    assert!(!node_proves_token(stranger.port, TOKEN));
+    assert!(!node_proves_token(stranger.port, ""));
+    let (port, server) = proving_node_without_request();
+    assert!(node_proves_token(port, TOKEN));
+    server.join().unwrap();
+}
+
+/// A node that proves `TOKEN` and receives nothing more.
+fn proving_node_without_request() -> (u16, std::thread::JoinHandle<()>) {
+    let l = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let port = l.local_addr().unwrap().port();
+    let server = std::thread::spawn(move || {
+        let (mut conn, _) = l.accept().unwrap();
+        let mut buf = [0u8; 2048];
+        let n = conn.read(&mut buf).unwrap();
+        let proof = proof_reply(&buf[..n], TOKEN, port).expect("the proof request");
+        conn.write_all(proof.as_bytes()).unwrap();
+        assert_eq!(conn.read(&mut buf).unwrap(), 0, "no request follows");
+    });
+    (port, server)
 }

@@ -33,16 +33,14 @@ async fn web_valid_token_get_state_is_ok_online() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
-async fn web_wrong_token_is_unauthorized() {
+async fn web_wrong_token_is_not_proven() {
     let dir = temp_dir("web-401");
     let (handle, _node) = start_fake(0, &dir).await;
     let port = handle.shared.port();
 
     let wrong_token = "0000000000000000000000000000000000000000000000000A";
-    let reply = get_state(port, wrong_token)
-        .await
-        .expect("get_state: the exchange must not fail");
-    assert!(matches!(reply, Reply::Unauthorized));
+    let reply = get_state(port, wrong_token).await;
+    assert!(matches!(reply, Err(ApiError::NotProven)), "{reply:?}");
 
     handle.shutdown(Duration::from_secs(2)).await;
     let _ = std::fs::remove_dir_all(&dir);

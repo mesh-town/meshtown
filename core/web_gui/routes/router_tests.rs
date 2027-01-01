@@ -34,13 +34,14 @@ const NET_PATHS: [&str; 20] = [
     "members/log",
 ];
 
-const PROCESS_PATHS: [&str; 16] = [
+const PROCESS_PATHS: [&str; 17] = [
     "/api/apps/installed",
     "/api/browser-probe",
     "/api/log",
     "/api/log/download",
     "/api/support-report",
     "/api/actions/stop",
+    "/api/auth/proof",
     "/api/auth/status",
     "/api/auth/token",
     "/api/auth/login",
@@ -111,15 +112,15 @@ async fn process_paths_answer_once_and_not_under_a_slot() {
         prefixed += usize::from(path_exists(&router, &slotted).await);
     }
     // then
-    assert_eq!(found, 16, "process paths");
+    assert_eq!(found, 17, "process paths");
     assert_eq!(prefixed, 0, "process paths under a slot prefix");
 }
 
 #[test]
-fn the_route_count_is_sixty_nine() {
+fn the_route_count_is_seventy() {
     assert_eq!(
         PAGES.len() + 2 * NET_PATHS.len() + PROCESS_PATHS.len(),
-        69,
+        70,
         "pages, network paths twice, process paths"
     );
 }
@@ -141,7 +142,12 @@ async fn every_route_without_credentials_is_401() {
     let table = route_table();
     let router = app_router();
     let pages: Vec<&str> = PAGES.iter().map(|(path, _, _)| *path).collect();
-    let open_api = ["/api/auth/status", "/api/auth/token", "/api/auth/login"];
+    let open_api = [
+        "/api/auth/proof",
+        "/api/auth/status",
+        "/api/auth/token",
+        "/api/auth/login",
+    ];
     assert_eq!(OPEN_API, open_api, "paths open without credentials");
     for known in [
         "/",

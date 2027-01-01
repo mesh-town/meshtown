@@ -42,12 +42,7 @@ impl ApiError {
     fn advice(&self) -> Option<String> {
         match (refusal_advice(&self.code), self.status) {
             (Some(advice), _) => Some(advice),
-            (None, 401) if self.config_given => Some(format!(
-                "Check that --config points at the settings of the running {NET_NAME}."
-            )),
-            (None, 401) => Some(
-                "Run the command as the user that runs Mesh Town, or use --config.".to_string(),
-            ),
+            (None, 401) => Some(sign_in_advice(self.config_given)),
             _ => None,
         }
     }
@@ -68,6 +63,24 @@ impl fmt::Display for ApiError {
 }
 
 impl std::error::Error for ApiError {}
+
+/// What to do when the node and the command do not use the same page token.
+fn sign_in_advice(config_given: bool) -> String {
+    match config_given {
+        true => format!("Check that --config points at the settings of the running {NET_NAME}."),
+        false => {
+            format!("Run the command as the user that runs {NET_NAME}, or use --config.")
+        }
+    }
+}
+
+/// The error for a program on the page port that did not prove that it knows the token.
+pub(crate) fn not_proven(port: u16, config_given: bool) -> anyhow::Error {
+    anyhow::anyhow!(
+        "The program on port {port} did not prove that it is the {NET_NAME} node with these settings. No token was sent. {} If you updated {NET_NAME}, restart it.",
+        sign_in_advice(config_given)
+    )
+}
 
 /// What to do after a refusal, by the code of the reply; `None` for a code that needs no advice.
 pub(crate) fn refusal_advice(code: &str) -> Option<String> {

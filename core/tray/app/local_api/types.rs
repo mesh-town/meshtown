@@ -23,4 +23,6 @@ pub(crate) enum ApiError {
     Refused,
     Timeout,
     NotHttp(String),
+    /// The reply did not prove that the program knows the token. The token was not sent.
+    NotProven,
 }

@@ -3,6 +3,7 @@
 //! limiter again → check → `record_fail`/`clear_fails`; the `AuthState` lock across `await`
 //! is not held.
 //!
+//! - `proof` — the proof that the node knows the page token
 //! - `token` — the sign-in by token: status probe and token exchange
 
 use std::net::IpAddr;
@@ -22,7 +23,9 @@ use crate::web_gui::guard::{ct_eq, Credential};
 use crate::web_gui::http::{json_err, ConnInfo};
 use crate::web_gui::{cookie, App};
 
+mod proof;
 mod token;
+pub(super) use proof::proof_handler;
 pub(super) use token::{status_handler, token_handler};
 
 /// A string field of the body: no body, not JSON or no such field — 400 `bad_request`.
@@ -259,3 +262,7 @@ pub(super) async fn link_handler(State(app): State<Arc<App>>, headers: HeaderMap
 #[cfg(test)]
 #[path = "auth_address_tests.rs"]
 mod address_tests;
+
+#[cfg(test)]
+#[path = "auth_proof_tests.rs"]
+mod proof_tests;

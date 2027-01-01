@@ -194,6 +194,10 @@ fn register_network(router: RouteTable, base: &str) -> RouteTable {
 fn register_auth(router: RouteTable) -> RouteTable {
     router
         .route(
+            "/api/auth/proof",
+            get(auth::proof_handler).fallback(bad_method),
+        )
+        .route(
             "/api/auth/status",
             get(auth::status_handler).fallback(bad_method),
         )

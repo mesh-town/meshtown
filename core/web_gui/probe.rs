@@ -1,10 +1,11 @@
 //! A small HTTP/1.0 client for the node page on 127.0.0.1, shared by the CLI commands and the process host.
-//! It has no TLS, redirects or retries. Calls block: async code runs them through `spawn_blocking`.
+//! Before it sends a token, it asks for a proof on the same connection (`page_proof`). It has no TLS, redirects or retries. Calls block: async code runs them through `spawn_blocking`.
 
 use std::io::{Cursor, Read, Write};
 use std::net::{SocketAddr, TcpStream};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
+use super::page_proof::{Challenge, Verdict};
 use crate::node::output::NET_NAME;
 
 /// The identification probe is a courtesy to an error message: it must not hold the process up.
@@ -22,6 +23,8 @@ pub enum LinkError {
     Io(std::io::Error),
     /// Something answered, but not with HTTP: it is not a node.
     NotNode,
+    /// The reply did not prove that the program knows the token. The token was not sent.
+    NotProven,
 }
 
 /// Marks an error chain whose peer answered something that is not HTTP.
@@ -43,6 +46,9 @@ impl LinkError {
             LinkError::NotRunning => anyhow::anyhow!("{NET_NAME} is not running"),
             LinkError::Io(e) => anyhow::Error::new(e).context(format!("connection to {NET_NAME}")),
             LinkError::NotNode => anyhow::Error::new(NotNodeReply),
+            LinkError::NotProven => anyhow::anyhow!(
+                "the program on the page port did not prove that it is the {NET_NAME} node"
+            ),
         }
     }
 }
@@ -57,14 +63,13 @@ pub fn node_page_answers(port: u16) -> bool {
     }
 }
 
-/// Whether the node on `127.0.0.1:<port>` accepts this permanent token: `GET /api/state` needs a credential,
-/// so `200` means the node uses the same token file (the same settings directory). An empty token never matches.
-pub fn node_accepts_token(port: u16, token: &str) -> bool {
-    if token.is_empty() {
-        return false;
-    }
-    let reply = call_within(PROBE_TIMEOUT, port, token, "GET", "/api/state", None);
-    matches!(reply, Ok((200, _)))
+/// Whether the node on `127.0.0.1:<port>` proves that it knows this permanent token, so it uses the same
+/// token file (the same settings directory). The token is not sent. An empty token is never proven.
+pub fn node_proves_token(port: u16, token: &str) -> bool {
+    token_is_well_formed(token)
+        && connect(PROBE_TIMEOUT, port)
+            .and_then(|mut stream| prove(&mut stream, PROBE_TIMEOUT, port, token))
+            .is_ok()
 }
 
 fn is_status_body(body: &str) -> bool {
@@ -82,26 +87,82 @@ pub fn call_within(
     path: &str,
     body: Option<&str>,
 ) -> Result<(u16, String), LinkError> {
-    let mut stream = send_request(
-        timeout,
-        port,
-        &request_text(port, token, method, path, body),
-    )?;
+    let request = request_text(port, token, method, path, body);
+    let mut stream = send_request(timeout, port, token, &request)?;
     let mut raw = Vec::new();
     stream.read_to_end(&mut raw).map_err(link_error_from_io)?;
     parse_response(&raw)
 }
 
-/// Connects and sends the request; `timeout` limits the connection, each write and each read.
-fn send_request(timeout: Duration, port: u16, request: &str) -> Result<TcpStream, LinkError> {
-    let addr = SocketAddr::from(([127, 0, 0, 1], port));
-    let mut stream = TcpStream::connect_timeout(&addr, timeout).map_err(connect_error)?;
+/// Connects and sends the request; `timeout` limits the connection, each write and each read. A request
+/// with a token goes out only after the proof on the same connection.
+fn send_request(
+    timeout: Duration,
+    port: u16,
+    token: &str,
+    request: &str,
+) -> Result<TcpStream, LinkError> {
+    let mut stream = connect(timeout, port)?;
+    if token_is_well_formed(token) {
+        prove(&mut stream, timeout, port, token)?;
+    }
     let _ = stream.set_read_timeout(Some(timeout));
-    let _ = stream.set_write_timeout(Some(timeout));
     stream
         .write_all(request.as_bytes())
         .map_err(link_error_from_io)?;
     Ok(stream)
+}
+
+fn connect(timeout: Duration, port: u16) -> Result<TcpStream, LinkError> {
+    let addr = SocketAddr::from(([127, 0, 0, 1], port));
+    let stream = TcpStream::connect_timeout(&addr, timeout).map_err(connect_error)?;
+    let _ = stream.set_read_timeout(Some(timeout));
+    let _ = stream.set_write_timeout(Some(timeout));
+    Ok(stream)
+}
+
+/// Asks the program on `stream` to prove that it knows `token`. `timeout` is one limit for the whole proof.
+fn prove(
+    stream: &mut TcpStream,
+    timeout: Duration,
+    port: u16,
+    token: &str,
+) -> Result<(), LinkError> {
+    let deadline = Instant::now() + timeout;
+    let challenge = Challenge::new(port).ok_or(LinkError::NotProven)?;
+    stream
+        .write_all(challenge.request().as_bytes())
+        .map_err(link_error_from_io)?;
+    let mut reply = Vec::new();
+    loop {
+        match challenge.verdict(token, &reply) {
+            Verdict::More => read_before(stream, deadline, &mut reply)?,
+            Verdict::Proven => return Ok(()),
+            Verdict::NotProven => return Err(LinkError::NotProven),
+            Verdict::NotHttp => return Err(LinkError::NotNode),
+        }
+    }
+}
+
+/// Appends the next bytes to `reply`; the wait ends at `deadline`.
+fn read_before(
+    stream: &mut TcpStream,
+    deadline: Instant,
+    reply: &mut Vec<u8>,
+) -> Result<(), LinkError> {
+    let left = deadline.saturating_duration_since(Instant::now());
+    if left.is_zero() {
+        return Err(link_error_from_io(std::io::ErrorKind::TimedOut.into()));
+    }
+    let _ = stream.set_read_timeout(Some(left));
+    let mut part = [0u8; 1024];
+    match stream.read(&mut part).map_err(link_error_from_io)? {
+        0 => Err(LinkError::NotNode),
+        n => {
+            reply.extend_from_slice(&part[..n]);
+            Ok(())
+        }
+    }
 }
 
 /// `GET path`: the status code and the body, which is read as it arrives. Each read waits up to `timeout`.
@@ -112,7 +173,7 @@ pub fn stream_within(
     path: &str,
 ) -> Result<(u16, Box<dyn Read>), LinkError> {
     let request = request_text(port, token, "GET", path, None);
-    let mut stream = send_request(timeout, port, &request)?;
+    let mut stream = send_request(timeout, port, token, &request)?;
     let (code, start) = read_head(&mut stream)?;
     Ok((code, Box::new(Cursor::new(start).chain(stream))))
 }

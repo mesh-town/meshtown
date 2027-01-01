@@ -28,7 +28,12 @@ pub(crate) struct Credential {
 }
 
 /// `/api/*` paths open without credentials (exact comparison).
-pub(super) const OPEN_API: [&str; 3] = ["/api/auth/status", "/api/auth/token", "/api/auth/login"];
+pub(super) const OPEN_API: [&str; 4] = [
+    "/api/auth/proof",
+    "/api/auth/status",
+    "/api/auth/token",
+    "/api/auth/login",
+];
 
 /// Checks go strictly in order; the first mismatch returns a ready error. `Ok(Some)` —
 /// the request is confirmed, `Ok(None)` — let through without credentials (static files, open sign-in handlers).

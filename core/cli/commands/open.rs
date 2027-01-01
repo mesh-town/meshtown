@@ -6,9 +6,8 @@
 use serde_json::Value;
 
 use super::browser;
-use super::client::{LinkError, Target};
+use super::client::Target;
 use crate::cli::args::Globals;
-use crate::cli::exit::NotRunning;
 use crate::node::output::NET_NAME;
 use crate::web_gui::auth::tickets::temp_ttl_text;
 
@@ -72,8 +71,7 @@ fn open(t: &Target, print_only: bool) -> anyhow::Result<()> {
             Ok(())
         }
         Ok((code, body)) => Err(anyhow::Error::msg(refusal(t, code, &body))),
-        Err(LinkError::NotRunning) => Err(anyhow::Error::new(NotRunning { port: t.port })),
-        Err(other) => Err(other.into_error()),
+        Err(e) => Err(t.link_error(e)),
     }
 }
 

@@ -1,5 +1,5 @@
 //! Talking to the node over HTTP and the start policy: one request with a retry on
-//! 401, the "spawn / attach / port in use" decision, and the form of a reply for the `[tray] …` lines.
+//! 401 or a missing proof, the "spawn / attach / port in use" decision, and the form of a reply for the `[tray] …` lines.
 
 use std::path::Path;
 use std::process::ExitStatus;
@@ -29,7 +29,8 @@ pub(super) fn start_policy(reply: &Result<Reply, ApiError>) -> StartDecision {
         | Ok(Reply::Busy(_))
         | Ok(Reply::OtherStatus(_))
         | Err(ApiError::Timeout)
-        | Err(ApiError::NotHttp(_)) => StartDecision::PortBusy,
+        | Err(ApiError::NotHttp(_))
+        | Err(ApiError::NotProven) => StartDecision::PortBusy,
     }
 }
 
@@ -46,6 +47,7 @@ pub(super) fn reply_summary(reply: &Result<Reply, ApiError>) -> String {
         Err(ApiError::Refused) => "connection refused".to_string(),
         Err(ApiError::Timeout) => "no reply in time".to_string(),
         Err(ApiError::NotHttp(why)) => format!("not HTTP: {why}"),
+        Err(ApiError::NotProven) => "the page did not prove that it knows the token".to_string(),
     }
 }
 
@@ -65,7 +67,7 @@ pub(super) enum NodeRequest<'a> {
     Invite(Option<&'a str>),
 }
 
-/// A request with the token read from the file right now; on 401 it re-reads the token and retries once at once. `total_timeout` is
+/// A request with the token read from the file right now; on 401 or a missing proof it re-reads the token and retries once at once. `total_timeout` is
 /// a deadline over both calls (the remainder of the "Stop" procedure); when it expires the result is `Timeout`.
 pub(super) async fn fetch_reply(
     port: u16,
@@ -75,7 +77,7 @@ pub(super) async fn fetch_reply(
 ) -> Result<Reply, ApiError> {
     let call = async {
         let first = call_api(api, port, &super::run::read_token(token_path)).await;
-        if matches!(first, Ok(Reply::Unauthorized)) {
+        if matches!(first, Ok(Reply::Unauthorized) | Err(ApiError::NotProven)) {
             call_api(api, port, &super::run::read_token(token_path)).await
         } else {
             first

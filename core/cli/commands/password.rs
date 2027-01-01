@@ -26,7 +26,7 @@ fn reset(t: &Target) -> Result<(), String> {
         }
         Ok((code, body)) => Err(refusal(t, code, &body)),
         Err(LinkError::NotRunning) => remove_offline(t),
-        Err(other) => Err(format!("{:#}", other.into_error())),
+        Err(other) => Err(format!("{:#}", t.link_error(other))),
     }
 }
 

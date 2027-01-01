@@ -9,6 +9,8 @@ use serde_json::{json, Value};
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::{TcpListener, TcpStream};
 
+use crate::web_gui::page_proof::test_support::read_past_proof;
+
 /// One request the stub has received.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) struct Hit {
@@ -107,7 +109,8 @@ fn key(method: &str, path: &str) -> (String, String) {
 }
 
 async fn serve(mut stream: TcpStream, inner: Arc<Mutex<StubNodeState>>) {
-    let Some(hit) = read_request(&mut stream).await else {
+    let first = read_past_proof(&mut stream, super::tests::FAKE_TOKEN).await;
+    let Some(hit) = read_request(&mut stream, first).await else {
         return;
     };
     let answer = answer_for(&inner, hit);
@@ -140,18 +143,17 @@ fn not_found() -> Answer {
     (404, body.to_string())
 }
 
-async fn read_request(stream: &mut TcpStream) -> Option<Hit> {
-    let mut buf = Vec::new();
+async fn read_request(stream: &mut TcpStream, mut buf: Vec<u8>) -> Option<Hit> {
     let mut chunk = [0u8; 2048];
     loop {
+        if let Some(hit) = complete_request(&buf) {
+            return Some(hit);
+        }
         let n = stream.read(&mut chunk).await.ok()?;
         if n == 0 {
             return None;
         }
         buf.extend_from_slice(&chunk[..n]);
-        if let Some(hit) = complete_request(&buf) {
-            return Some(hit);
-        }
     }
 }
 
