@@ -49,6 +49,8 @@ mod snapshot_exit;
 mod snapshot_load;
 #[cfg(test)]
 pub(crate) mod test_host;
+#[cfg(test)]
+mod test_node;
 mod token;
 mod used_elsewhere;
 
