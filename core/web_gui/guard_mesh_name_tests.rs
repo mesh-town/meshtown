@@ -51,6 +51,21 @@ async fn foreign_names_are_bad_host_even_from_loopback() {
 }
 
 #[tokio::test]
+async fn own_name_with_a_bad_port_is_bad_host() {
+    for host in [
+        "node-1.meshtown:0",
+        "node-1.meshtown:70000",
+        "node-1.meshtown:",
+        "node-1.meshtown:80:80",
+    ] {
+        let p = get("/api/auth/status", &[("host", host)]);
+        let err = check_request(&p, &lo(), &shared(ListenAccess::Localhost)).unwrap_err();
+        assert_eq!(code_of(&err), StatusCode::FORBIDDEN, "{host}");
+        assert_eq!(error_code(err).await, "bad_host", "{host}");
+    }
+}
+
+#[tokio::test]
 async fn non_loopback_client_gets_bad_host_for_mesh_name() {
     let c = conn("192.168.1.5:50000", &format!("192.168.1.9:{PORT}"));
     let p = get("/api/auth/status", &[("host", &named())]);
