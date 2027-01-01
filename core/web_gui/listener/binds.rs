@@ -1,6 +1,7 @@
 //! The set of page listeners: one socket per `Ipv4Addr`, one accept task per socket, one shared channel.
 
 use std::collections::{BTreeMap, BTreeSet};
+use std::future::Future;
 use std::net::{Ipv4Addr, SocketAddr};
 
 use tokio::net::{TcpListener, TcpStream};
@@ -14,6 +15,18 @@ const CHANNEL_CAPACITY: usize = 64;
 
 /// An accepted connection and the address of its peer.
 pub(super) type Accepted = (TcpStream, SocketAddr);
+
+/// A source of incoming connections.
+pub(super) trait Source: Send + Sync + 'static {
+    /// The next connection.
+    fn accept(&self) -> impl Future<Output = std::io::Result<Accepted>> + Send;
+}
+
+impl Source for TcpListener {
+    fn accept(&self) -> impl Future<Output = std::io::Result<Accepted>> + Send {
+        TcpListener::accept(self)
+    }
+}
 
 /// The listening sockets of the page. Dropping the set stops the accept tasks.
 pub(super) struct ListenerSet {
@@ -143,10 +156,10 @@ impl Drop for ListenerSet {
     }
 }
 
-/// Accepts connections on one socket and sends them to the shared channel.
-async fn accept_task(listener: TcpListener, tx: mpsc::Sender<Accepted>) {
+/// Accepts connections from one source and sends them to the shared channel.
+async fn accept_task<S: Source>(source: S, tx: mpsc::Sender<Accepted>) {
     loop {
-        let Some(accepted) = accept_one(&listener).await else {
+        let Some(accepted) = accept_one(&source).await else {
             continue;
         };
         if tx.send(accepted).await.is_err() {
@@ -155,9 +168,9 @@ async fn accept_task(listener: TcpListener, tx: mpsc::Sender<Accepted>) {
     }
 }
 
-/// One `accept()`; an error goes to the log and gives `None`.
-async fn accept_one(listener: &TcpListener) -> Option<Accepted> {
-    let accepted = listener.accept().await;
+/// One accept; an error goes to the log and gives `None`.
+async fn accept_one(source: &impl Source) -> Option<Accepted> {
+    let accepted = source.accept().await;
     if let Err(e) = &accepted {
         crate::node::output::say("web", format!("page: connection not accepted ({e})"));
     }
