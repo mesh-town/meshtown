@@ -253,7 +253,11 @@ jobs:
     with:
       ref: ${{ github.ref_name }}
       publish: false
-    secrets: inherit
+      sign: true
+    secrets:
+      ANDROID_KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+      ANDROID_KEYSTORE_PASS: ${{ secrets.ANDROID_KEYSTORE_PASS }}
+      ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
 
   flatpak:
     name: Flatpak bundle

@@ -8,6 +8,7 @@ Chromecast with Google TV runs 32-bit Android — it needs `armeabi-v7a`.
 
 - `gui/` — the Gradle project (`app/`, `gradlew`, `test.sh`).
 - `build/build.sh` — builds the node, the `tun2proxy` bridge and the APK, and copies the APK to `dist/android/`.
+- `build/sign_apk.sh <in-dir> <out-dir>` — signs the unsigned APK of `build.sh` with the release key.
 
 ## App features
 
@@ -30,7 +31,19 @@ Run `platforms/android/build/build.sh` from the repository root. It needs `cargo
 | `ANDROID_DIST_DIR` | where the APK is copied (default `dist/android`) |
 | `TUN2PROXY_SRC_DIR` | where the `tun2proxy` source is cloned (default `$XDG_CACHE_HOME/meshtown/tun2proxy-src`, i.e. `~/.cache/meshtown/tun2proxy-src`); keep it outside the repository, or cargo treats it as part of the workspace |
 | `TUN2PROXY_REF` | the `tun2proxy` revision to build |
+| `MESHTOWN_ANDROID_UNSIGNED` | `1` builds an unsigned release APK, also when a key is set |
 | `MESHTOWN_ANDROID_KEYSTORE`, `MESHTOWN_ANDROID_KEYSTORE_PASS`, `MESHTOWN_ANDROID_KEY_ALIAS`, `MESHTOWN_ANDROID_KEY_PASS` | signing key; without the first three a debug APK is built |
+
+`build.sh` makes one of three APKs:
+
+| Mode | APK |
+|---|---|
+| `MESHTOWN_ANDROID_UNSIGNED=1` | `meshtown-<version>-unsigned.apk`; a phone does not install it |
+| a release key | `meshtown-<version>.apk` |
+| no key | `meshtown-<version>-debug.apk` |
+
+CI builds the unsigned APK in a job without secrets. A separate job signs it with `sign_apk.sh`. This script takes the
+same key variables as `build.sh`. It accepts only one unsigned release APK and checks the certificate of the result.
 
 ## Tests
 
