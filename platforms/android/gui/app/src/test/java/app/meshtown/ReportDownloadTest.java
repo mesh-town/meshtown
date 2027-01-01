@@ -45,4 +45,16 @@ public class ReportDownloadTest {
             assertEquals(0, folder.getRoot().list().length);
         }
     }
+
+    @Test
+    public void keepsNoFileAfterAShortReply() throws Exception {
+        try (FakeNode node = new FakeNode(FakeNode.HONEST, "HTTP/1.0 200 OK\r\nContent-Length: 9\r\n\r\nshort")) {
+            try {
+                ReportShare.download(node.link(), TOKEN, URL, folder.getRoot());
+                fail("expected IOException");
+            } catch (IOException e) {
+                assertEquals(0, folder.getRoot().list().length);
+            }
+        }
+    }
 }
