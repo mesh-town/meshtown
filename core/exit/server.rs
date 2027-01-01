@@ -1,5 +1,5 @@
-//! Handler of incoming exit protocol connections: permission, request frame, connection to
-//! the domain and byte shuttling (`super::splice`).
+//! Handler of incoming exit protocol connections: permission, stream place, request frame,
+//! connection to the domain and byte shuttling (`super::splice`).
 
 use std::collections::HashMap;
 use std::net::SocketAddr;
@@ -8,7 +8,7 @@ use std::sync::{Arc, OnceLock};
 
 use crate::transport::net::{BoxFuture, BoxRecv, BoxSend, PeerConn, PeerId, ServiceHandler};
 use anyhow::{anyhow, Result};
-use tokio::io::{AsyncReadExt, AsyncWriteExt};
+use tokio::io::AsyncWriteExt;
 
 use crate::iface_bind::OutIface;
 use crate::members::membership::Members;
@@ -20,13 +20,13 @@ use crate::site_checks::doh::Resolver;
 use super::clients::{Clients, ConnRef};
 use super::cut;
 use super::frame::{
-    parse_exit_request, EXIT_BUSY_REPLY, EXIT_CODE_BAD_REQUEST, EXIT_CODE_OK, EXIT_CODE_REFUSED,
-    EXIT_PROTOCOL_VERSION,
+    EXIT_BUSY_REPLY, EXIT_CODE_BAD_REQUEST, EXIT_CODE_OK, EXIT_CODE_REFUSED, EXIT_PROTOCOL_VERSION,
 };
 use super::internal_net::InternalNet;
 use super::limits::{Busy, ExitLimits};
 use super::outbound::{open_target, Refusal};
 use super::report;
+use super::request_read::{discard_request, read_request};
 use super::splice::splice_windowed;
 use super::stream_tasks::StreamTasks;
 use super::traffic::{Direction, ExitTraffic};
@@ -113,53 +113,9 @@ impl ServiceHandler for ExitService {
     }
 }
 
-/// Reads the raw bytes of the request frame: first two bytes, then the name and port by their length.
-/// A read error is not distinguished further: the caller replies `EXIT_CODE_BAD_REQUEST` without details.
-async fn read_request_raw(recv: &mut BoxRecv) -> std::result::Result<Vec<u8>, ()> {
-    let mut head = [0u8; 2];
-    recv.read_exact(&mut head).await.map_err(|_| ())?;
-    let mut tail = vec![0u8; usize::from(head[1]) + 2];
-    recv.read_exact(&mut tail).await.map_err(|_| ())?;
-    let mut raw = head.to_vec();
-    raw.extend_from_slice(&tail);
-    Ok(raw)
-}
-
-/// Checks the permission and reads the request frame. `None` means the refusal or the
-/// bad-request reply has already been written and the stream is done.
-async fn read_exit_request(
-    cfg: &ExitConfig,
-    peer: PeerId,
-    send: &mut BoxSend,
-    recv: &mut BoxRecv,
-) -> Result<Option<(String, u16)>> {
-    // 1. Permission: the exit is on and the caller is a network member.
-    if !cfg.enabled.load(Ordering::Relaxed) || !cfg.members.is_member(peer) {
-        write_exit_reply(send, EXIT_CODE_REFUSED).await?;
-        return Ok(None);
-    }
-    // 2. Request frame: first two bytes, then the name and port.
-    let raw = match read_request_raw(recv).await {
-        Ok(raw) => raw,
-        Err(()) => {
-            write_exit_reply(send, EXIT_CODE_BAD_REQUEST).await?;
-            return Ok(None);
-        }
-    };
-    match parse_exit_request(&raw) {
-        Ok(v) => Ok(Some(v)),
-        Err(e) => {
-            say(
-                "exit",
-                format!(
-                    "{}: request could not be parsed: {e:#}",
-                    short_peer_id(&peer)
-                ),
-            );
-            write_exit_reply(send, EXIT_CODE_BAD_REQUEST).await?;
-            Ok(None)
-        }
-    }
+/// The permission: the exit is on and the caller is a network member.
+fn may_use_exit(cfg: &ExitConfig, peer: PeerId) -> bool {
+    cfg.enabled.load(Ordering::Relaxed) && cfg.members.is_member(peer)
 }
 
 /// The conventional UDP gateway target: served on this stream, no address lookup or connection.
@@ -177,7 +133,8 @@ async fn serve_gateway(
     Ok(())
 }
 
-/// Answers one request and, if everything matches, shuttles bytes.
+/// Answers one request and, if everything matches, shuttles bytes. The order: permission, place,
+/// request frame. A caller without the permission takes no place.
 async fn serve_exit_stream(
     cfg: ExitConfig,
     peer: PeerId,
@@ -185,14 +142,17 @@ async fn serve_exit_stream(
     mut send: BoxSend,
     mut recv: BoxRecv,
 ) -> Result<()> {
-    let Some((target_host, port)) = read_exit_request(&cfg, peer, &mut send, &mut recv).await?
-    else {
-        return Ok(());
-    };
-    // The slot lives until the end of this future, including when the task is aborted.
+    if !may_use_exit(&cfg, peer) {
+        return write_exit_reply(&mut send, EXIT_CODE_REFUSED).await;
+    }
+    // The place is taken before the request is read and lives until the end of this future, including
+    // when the task is aborted.
     let _slot = match cfg.limits.try_admit(peer, std::time::Instant::now()) {
         Ok(slot) => slot,
-        Err(busy) => return refuse_busy(&mut send, &peer, &cfg.limits, busy).await,
+        Err(busy) => return refuse_busy(&mut send, &mut recv, &peer, &cfg.limits, busy).await,
+    };
+    let Some((target_host, port)) = read_request(&peer, &mut recv).await else {
+        return write_exit_reply(&mut send, EXIT_CODE_BAD_REQUEST).await;
     };
     if udpgw::is_gateway_target(&target_host, port) {
         return serve_gateway(cfg, peer, conn, send, recv).await;
@@ -237,9 +197,12 @@ async fn refuse(send: &mut BoxSend, peer: &PeerId, refusal: Refusal) -> Result<(
 }
 
 /// The short busy reply: the version byte, then the write side is closed so the client reads the end of the
-/// stream after it. The log line is rate-limited: under load refusals come by the hundreds per second.
+/// stream after it. Then the request frame is read and dropped: the client can still be writing it, and the
+/// stream must not close before the frame arrives. The log line is rate-limited: under load refusals come by
+/// the hundreds per second.
 async fn refuse_busy(
     send: &mut BoxSend,
+    recv: &mut BoxRecv,
     peer: &PeerId,
     limits: &ExitLimits,
     busy: Busy,
@@ -252,7 +215,9 @@ async fn refuse_busy(
         .map_err(|e| anyhow!("exit reply wasn't sent: {e}"))?;
     send.shutdown()
         .await
-        .map_err(|e| anyhow!("exit reply wasn't finished: {e}"))
+        .map_err(|e| anyhow!("exit reply wasn't finished: {e}"))?;
+    discard_request(recv).await;
+    Ok(())
 }
 
 /// The refusal log line; the tail names the refusals of this member held back since its last line.
@@ -272,11 +237,11 @@ async fn write_exit_reply(send: &mut BoxSend, code: u8) -> Result<()> {
 }
 
 #[cfg(test)]
+#[path = "server_busy_tests.rs"]
+mod busy_tests;
+#[cfg(test)]
 #[path = "server_cut_tests.rs"]
 mod cut_tests;
-#[cfg(test)]
-#[path = "server_frame_tests.rs"]
-mod frame_tests;
 #[cfg(test)]
 #[path = "server_limits_tests.rs"]
 mod limits_tests;

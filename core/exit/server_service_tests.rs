@@ -6,6 +6,7 @@ use crate::exit::clients::EXIT_CLIENT_LINGER;
 use crate::exit::frame::EXIT_CODE_ADDRESS_FORBIDDEN;
 use crate::transport::net::facade::test_support::{pid, within};
 use std::time::{Duration, Instant};
+use tokio::io::AsyncReadExt;
 
 use super::service_fixture::*;
 

@@ -9,6 +9,7 @@ use crate::transport::net::mem::MemNet;
 use crate::transport::net::service::EXIT;
 use crate::transport::net::{NetStack, NetStackBuilder, StreamPair};
 use std::time::{Duration, Instant};
+use tokio::io::AsyncReadExt;
 use tokio::net::TcpListener;
 use tokio::sync::Semaphore;
 
