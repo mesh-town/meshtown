@@ -16,6 +16,11 @@ on:
         required: false
         type: boolean
         default: false
+    secrets:
+      DIST_DEPLOY_KEY:
+        required: false
+      DIST_APT_KEY:
+        required: false
 
 permissions:
   contents: read

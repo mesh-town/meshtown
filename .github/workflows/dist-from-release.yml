@@ -70,7 +70,9 @@ jobs:
     with:
       version: ${{ needs.check-release.outputs.version }}
       from_release: true
-    secrets: inherit
+    secrets:
+      DIST_DEPLOY_KEY: ${{ secrets.DIST_DEPLOY_KEY }}
+      DIST_APT_KEY: ${{ secrets.DIST_APT_KEY }}
 
   container-image:
     name: Container image
@@ -83,4 +85,5 @@ jobs:
       tag: ${{ inputs.tag }}
       ref: ${{ inputs.tag }}
       push: true
-    secrets: inherit
+    secrets:
+      DIST_TOKEN: ${{ secrets.DIST_TOKEN }}

@@ -33,3 +33,12 @@ def step_script(name, step):
     indent = len(lines[run]) - len(lines[run].lstrip()) + 2
     body = itertools.takewhile(lambda line: not line.strip() or line.startswith(" " * indent), lines[run + 1:])
     return "\n".join(line[indent:] for line in body) + "\n"
+
+
+def local_calls():
+    """(file, job id, called file, job text) for each job that calls a workflow of this repository."""
+    for path in sorted(WORKFLOWS.glob("*.yml")):
+        for job, text in jobs(path.name).items():
+            called = re.search(r"^    uses: \./\.github/workflows/(\S+)$", text, re.M)
+            if called:
+                yield path.name, job, called.group(1), text

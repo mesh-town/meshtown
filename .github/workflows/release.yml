@@ -217,7 +217,10 @@ jobs:
       release_repo: ${{ needs.dist-release.outputs.repo }}
       pkg_release: "1"
       strict: true
-    secrets: inherit
+    secrets:
+      OPENWRT_USIGN_KEY: ${{ secrets.OPENWRT_USIGN_KEY }}
+      OPENWRT_APK_KEY: ${{ secrets.OPENWRT_APK_KEY }}
+      OPENWRT_DEPLOY_KEY: ${{ secrets.OPENWRT_DEPLOY_KEY }}
 
   keenetic-feed:
     name: Keenetic (Entware) package feed
@@ -229,7 +232,8 @@ jobs:
       tag: ${{ github.ref_name }}
       release_repo: ${{ needs.dist-release.outputs.repo }}
       pkg_release: "1"
-    secrets: inherit
+    secrets:
+      KEENETIC_DEPLOY_KEY: ${{ secrets.KEENETIC_DEPLOY_KEY }}
 
   container-image:
     name: Container image
@@ -242,7 +246,8 @@ jobs:
       tag: ${{ github.ref_name }}
       release_repo: ${{ needs.dist-release.outputs.repo }}
       push: true
-    secrets: inherit
+    secrets:
+      DIST_TOKEN: ${{ secrets.DIST_TOKEN }}
 
   android:
     name: Android APK
@@ -279,7 +284,9 @@ jobs:
     uses: ./.github/workflows/dist.yml
     with:
       version: ${{ needs.check-tag.outputs.version }}
-    secrets: inherit
+    secrets:
+      DIST_DEPLOY_KEY: ${{ secrets.DIST_DEPLOY_KEY }}
+      DIST_APT_KEY: ${{ secrets.DIST_APT_KEY }}
 
   tap:
     name: notify Homebrew tap

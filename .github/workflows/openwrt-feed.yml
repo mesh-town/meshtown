@@ -31,6 +31,13 @@ on:
         required: false
         type: boolean
         default: false
+    secrets:
+      OPENWRT_USIGN_KEY:
+        required: false
+      OPENWRT_APK_KEY:
+        required: false
+      OPENWRT_DEPLOY_KEY:
+        required: false
   workflow_dispatch:
     inputs:
       tag:
