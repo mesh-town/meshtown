@@ -140,6 +140,15 @@ async fn window_link_has_no_permanent_token() {
         got.starts_with(&format!("http://127.0.0.1:{port}/?token=")) && got.ends_with("#peers"),
         "the address or the section changed"
     );
+    let body = format!(r#"{{"token":"{}"}}"#, param_of(&got, "token").unwrap());
+    let reply = crate::node::output::spawn_blocking(move || {
+        let path = "/api/auth/token";
+        call_within(Duration::from_secs(2), port, "", "POST", path, Some(&body))
+    })
+    .await
+    .unwrap();
+    let signed = matches!(reply, Ok((200, ref answer)) if answer.contains(r#""via":"token""#));
+    assert!(signed, "not a sign-in with the token: {reply:?}");
     handle.shutdown(Duration::from_secs(2)).await;
     let _ = std::fs::remove_dir_all(&dir);
 }

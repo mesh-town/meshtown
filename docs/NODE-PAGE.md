@@ -42,7 +42,10 @@ The node keeps a permanent access token (a secret code that opens the page) in t
 - **First sign-in.** While no password is set, the node prints an address with a temporary token at every start, for example `http://127.0.0.1:7777/?token=…`. The token works once and for 10 minutes. In `localnet` mode, the node prints two addresses: one for this computer and one for the local network.
   - Open the address. The page then signs you in and asks you to set a password (8 characters or more) and to choose the access mode. After that, sign in with the password.
   - A second attempt with the same link fails (the API answers `bad_token`).
-  - The tray opens the page with the permanent token and needs no password.
+  - The window of the tray needs no password. The tray asks the node for a one-time link for the window, and the
+    node gives it only to a program that knows the permanent token. When the session of the window ends, for
+    example after a restart of the node, the page asks the tray for a new link. The window does not come to the
+    front. The browser needs the password.
   - If the node runs as a service, the system log (`journalctl`, `logread`) also holds the address with the temporary token. Whoever can read the log in the first 10 minutes can set the password before the owner. On a shared computer, set the password at once.
 - **Access** (`web.access`) decides who can open the page. `localhost` means only this computer. `localnet` (the default) also accepts devices in the local network (private addresses `10/8`, `172.16/12`, `192.168/16`, `169.254/16`). This setting controls access to the Mesh Town page only. It does not control access to your towns or their traffic.
   - In `localnet` mode, the page listens on `127.0.0.1` and on the private addresses of the networks that `web.ifaces` lets in. It never listens on public addresses. Every 5 seconds, the node compares the addresses. It opens the page on a new address and closes it on an address that is gone.

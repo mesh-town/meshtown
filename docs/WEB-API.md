@@ -380,8 +380,9 @@ The mode stays until the node process ends. A new process starts with the mode o
 All endpoints pass the 1.1 checks (client IP address, `Host`, `Origin`); state-changing methods need `Origin`. Errors have
 the usual form `{"error","message"}`. The `via` field says how the session was opened:
 
-- `"token"` — the persistent token (the tray and scripts read it from the `web-token` file);
-- `"temp"` — a temporary token from the node output;
+- `"token"` — the persistent token (the tray and scripts read it from the `web-token` file), or the temporary token of a
+  sign-in link for the desktop window;
+- `"temp"` — a temporary token from the node output or from a sign-in link for a browser;
 - `"password"` — a password;
 - `null` — the request has no credentials.
 
@@ -399,7 +400,7 @@ the usual form `{"error","message"}`. The `via` field says how the session was o
 | POST `/api/shadowsocks/keys/member` | session or token | `{"name":"…","member":bool}` | 200 `{"name","member"}`; with `member` true the key has the rights of a member node (the names and sites of the town, the shared ports); the pages and the local network of this node stay closed; the server closes the open connections of the key within 30 seconds after a change | 400 `bad_request`, 404 `no_key`, 409 `no_storage`, 500 `key_file` |
 | DELETE `/api/shadowsocks/keys` | session or token | `{"name":"…"}` | 200 `{"removed":true}`; the server closes the connections of the key within 30 seconds | 400 `bad_request`, 404 `no_key`, 409 `no_storage`, 500 `key_file` |
 | POST `/api/auth/reset` | only `X-Meshtown-Token` | empty | 200 `{"urls":[…],"expires_sec":600}` | 403 `token_only`, 500 `internal` |
-| POST `/api/auth/link` | only `X-Meshtown-Token` | empty | 200 `{"urls":[…],"expires_sec":600,"password_set":bool}` | 403 `token_only` |
+| POST `/api/auth/link` | only `X-Meshtown-Token` | empty, or `{"window":true}` | 200 `{"urls":[…],"expires_sec":600,"password_set":bool}` | 403 `token_only` |
 
 A program that has the persistent token must make sure that the node knows the same token before it sends the token. The node proves this through `/api/auth/proof`:
 
@@ -427,6 +428,11 @@ What each endpoint does:
 - **`token`** — exchanges a token for a cookie. It accepts a temporary token or the persistent one.
   - A temporary token works once (the first use spends it), stays valid for 10 minutes, stays in process
     memory, has 52 characters, and no more than 8 are valid at once.
+  - The token of a sign-in link for the desktop window opens a session with `via` `"token"`. Any other temporary
+    token opens a session with `via` `"temp"`.
+  - The attempt limiter does not apply to a valid temporary token. The node accepts it from a blocked address and
+    does not change the failure count. A token of 256 random bits cannot be guessed. Any other token goes through
+    the limiter.
   - A temporary token works only on this path, not as a header or as `?token=` on other paths.
   - When the page opens with `?token=` in the URL, the page calls this endpoint and removes the token from the
     URL.
@@ -445,6 +451,9 @@ What each endpoint does:
 - **`link`** — the same as `meshtown open`. It returns sign-in URLs without changing the password, the sessions or
   earlier temporary tokens. If no password is set, the URLs have a new temporary token. If a password is set, the URLs
   have no token (`password_set:true`). Only the persistent token in the header works.
+  - With the body `{"window":true}`, the link is for the desktop window. `urls` has one address,
+    `http://127.0.0.1:<port>/?token=…`, also when a password is set. The token opens a session with `via` `"token"`.
+    Any other body asks for the link for a browser.
 - **`logout`** — closes the request's session and erases the cookie; without a session it only erases the cookie.
 - `POST /api/token/rotate` (1.8 in `WEB-API-config.md`) invalidates all sessions except the request's session, and all
   temporary tokens.
@@ -454,8 +463,9 @@ What each endpoint does:
 - 5 failures in 15 minutes block the IP address for 60 seconds. Each next failure after the block ends doubles the
   period, up to 15 minutes.
 - While an IP address is blocked, `token` and `login` answer 429 with `Retry-After` (seconds, at least 1). They do not
-  check the password, and the attempt does not count as a failure.
-- Success resets the counter. A failed token exchange is also a failure.
+  check the password, and the attempt does not count as a failure. A valid temporary token is an exception:
+  `token` accepts it.
+- Success resets the counter, except the exchange of a temporary token. A failed token exchange is also a failure.
 - There is no global counter. Otherwise anyone on the local network could block the owner.
 - The table holds up to 1024 IP addresses.
 
