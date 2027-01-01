@@ -82,7 +82,8 @@ fn outcome_per_action_and_unchanged() {
 
 #[test]
 fn granting_the_role_says_what_an_admin_can_do() {
-    let can = "An admin can invite and remove members, make other members admins and delete the town.";
+    let can =
+        "An admin can invite and remove members, make other members admins and delete the town.";
     assert_eq!(
         outcome(&admin(false), "pc", true),
         format!("pc is now an admin. {can}")
