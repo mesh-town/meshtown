@@ -12,7 +12,6 @@ use std::task::{ready, Context, Poll};
 use std::time::Duration;
 
 use tokio::io::{AsyncRead, AsyncWrite, ReadBuf};
-use tokio::sync::OwnedSemaphorePermit;
 use tokio::time::{sleep, Instant, Sleep};
 
 use crate::transport::net::{BoxRecv, BoxSend};
@@ -28,6 +27,9 @@ pub const MAX_UDP_SESSIONS_SERVED: usize = 256;
 /// Prefix of our own session errors; the crate log bridge drops lines carrying it.
 pub const UDP_SESSION_MARK: &str = "udp session: ";
 
+/// What a session holds until it ends: its place among the sessions of its side.
+pub(crate) type SessionPlace = Box<dyn Send + Sync>;
+
 pub struct UdpSession {
     send: BoxSend,
     recv: BoxRecv,
@@ -36,16 +38,11 @@ pub struct UdpSession {
     read_timer: Pin<Box<Sleep>>,
     write_timer: Pin<Box<Sleep>>,
     idled: bool,
-    _permit: Option<OwnedSemaphorePermit>,
+    _place: Option<SessionPlace>,
 }
 
 impl UdpSession {
-    pub fn new(
-        send: BoxSend,
-        recv: BoxRecv,
-        idle: Duration,
-        permit: Option<OwnedSemaphorePermit>,
-    ) -> Self {
+    pub fn new(send: BoxSend, recv: BoxRecv, idle: Duration, place: Option<SessionPlace>) -> Self {
         UdpSession {
             send,
             recv,
@@ -53,7 +50,7 @@ impl UdpSession {
             read_timer: Box::pin(sleep(idle)),
             write_timer: Box::pin(sleep(idle)),
             idled: false,
-            _permit: permit,
+            _place: place,
         }
     }
 

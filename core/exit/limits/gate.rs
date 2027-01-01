@@ -120,6 +120,11 @@ impl ExitLimits {
             .clone()
     }
 
+    /// A counter of its own with a fixed cap and no memory guard.
+    pub(crate) fn fixed(max_streams: u64) -> Self {
+        Self::build(max_streams, RssGate::new(0, || 0))
+    }
+
     /// Called once at process start. `setting` 0 means the automatic cap `auto`.
     pub(crate) fn configure(&self, setting: u64, auto: u64, rss_ceiling_kib: u64) {
         self.0.auto.store(auto, Ordering::Relaxed);
@@ -228,11 +233,6 @@ impl ExitLimits {
 
 #[cfg(test)]
 impl ExitLimits {
-    /// A counter with a fixed cap and no memory guard.
-    pub(crate) fn fixed(max_streams: u64) -> Self {
-        Self::build(max_streams, RssGate::new(0, || 0))
-    }
-
     pub(crate) fn live(&self) -> u64 {
         self.0.live.load(Ordering::Relaxed)
     }

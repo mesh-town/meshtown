@@ -13,12 +13,12 @@ use crate::transport::net::{
 };
 use anyhow::{anyhow, Result};
 use tokio::io::AsyncWriteExt;
-use tokio::sync::Semaphore;
 
 use super::frame::{
-    encode_port_reply, port_code_text, PORT_CODE_BAD_REQUEST, PORT_CODE_BUSY,
-    PORT_CODE_CONNECT_FAILED, PORT_CODE_NOT_PUBLISHED, PORT_CODE_OK, PORT_CODE_REFUSED,
+    encode_port_reply, port_code_text, PORT_CODE_BAD_REQUEST, PORT_CODE_CONNECT_FAILED,
+    PORT_CODE_NOT_PUBLISHED, PORT_CODE_OK, PORT_CODE_REFUSED,
 };
+use super::places::{take_or_refuse, Places, MAX_TCP_STREAMS_SERVED};
 use super::request_read::{read_request, Request};
 use super::sites::{serve_site, SiteIo, SitesTable};
 use super::table::{LocalState, PublishedPortsTable, Share};
@@ -36,8 +36,8 @@ use crate::node::output::say;
 pub struct PortServer {
     pub members: Members,
     pub table: PublishedPortsTable,
-    /// Slots of simultaneously served UDP sessions (`MAX_UDP_SESSIONS_SERVED`).
-    pub udp_sessions: Arc<Semaphore>,
+    /// Places of the served TCP streams and UDP sessions.
+    pub(crate) places: Places,
     /// Pacing of the "UDP port opened" log line per member and port.
     pub(crate) udp_lines: Arc<KeyedLineRate<(PeerId, u16)>>,
     /// Where the bytes of incoming connections are counted as "through us".
@@ -51,7 +51,7 @@ pub struct PortServer {
 }
 
 impl PortServer {
-    /// A handler with the normal address, lookup and connection functions and no sites.
+    /// A handler with the normal address, lookup and connection functions, no sites and places of its own.
     pub(crate) fn base(
         members: Members,
         table: PublishedPortsTable,
@@ -60,7 +60,7 @@ impl PortServer {
         PortServer {
             members,
             table,
-            udp_sessions: Arc::new(Semaphore::new(MAX_UDP_SESSIONS_SERVED)),
+            places: Places::new(MAX_TCP_STREAMS_SERVED, MAX_UDP_SESSIONS_SERVED as u64),
             udp_lines: Arc::default(),
             traffic,
             dial_at: same_address,
@@ -79,7 +79,8 @@ pub fn port_service_counted(
     Arc::new(PortServer::base(members, table, traffic))
 }
 
-/// Like `port_service_counted`, and it also serves the names of `sites`.
+/// Like `port_service_counted`, and it also serves the names of `sites`. The node uses it: its places are
+/// those of the process.
 pub fn port_service_with_sites(
     members: Members,
     table: PublishedPortsTable,
@@ -87,6 +88,7 @@ pub fn port_service_with_sites(
     traffic: ExitTraffic,
 ) -> Arc<dyn ServiceHandler> {
     Arc::new(PortServer {
+        places: Places::process(),
         sites,
         ..PortServer::base(members, table, traffic)
     })
@@ -250,7 +252,7 @@ fn serve_udp_boxed(
     Box::pin(async move { serve_udp(&server, peer, send, recv, served).await })
 }
 
-/// TCP branch: a connection to the target and copying bytes.
+/// TCP branch: a place, a connection to the target and copying bytes.
 async fn serve_tcp(
     server: &PortServer,
     peer: PeerId,
@@ -258,6 +260,12 @@ async fn serve_tcp(
     recv: BoxRecv,
     (port, target): (u16, ShareTarget),
 ) -> Result<()> {
+    let what = format!("port {port}");
+    let limits = &server.places.tcp;
+    let Some(_place) = take_or_refuse(limits, &mut send, peer, &server.members, &what).await?
+    else {
+        return Ok(());
+    };
     let Some(tcp) = target.connect_tcp_via(server.dial_at).await else {
         server
             .table
@@ -284,7 +292,7 @@ async fn serve_tcp(
     Ok(())
 }
 
-/// UDP branch: a session slot, the reply, then datagrams in frames until the stream ends. No local check:
+/// UDP branch: a session place, the reply, then datagrams in frames until the stream ends. No local check:
 /// a UDP port cannot be probed.
 async fn serve_udp(
     server: &PortServer,
@@ -304,15 +312,16 @@ async fn serve_udp(
         )
         .await;
     }
-    let Ok(permit) = server.udp_sessions.clone().try_acquire_owned() else {
-        let why = format!("port {port}/udp: {}", port_code_text(PORT_CODE_BUSY));
-        return refuse(&mut send, &peer, &server.members, &why, PORT_CODE_BUSY).await;
+    let what = format!("port {port}/udp");
+    let limits = &server.places.udp;
+    let Some(place) = take_or_refuse(limits, &mut send, peer, &server.members, &what).await? else {
+        return Ok(());
     };
     send_reply_code(&mut send, PORT_CODE_OK).await?;
     if let Some(line) = udp_opened_line(server, peer, port, std::time::Instant::now()) {
         say("port", line);
     }
-    let session = UdpSession::new(send, recv, SERVE_IDLE, Some(permit));
+    let session = UdpSession::new(send, recv, SERVE_IDLE, Some(Box::new(place)));
     serve_udp_stream_via(session, target, server.dial_at).await;
     Ok(())
 }
@@ -332,6 +341,10 @@ mod stream_tests;
 #[cfg(test)]
 #[path = "server_udp_tests.rs"]
 mod udp_tests;
+
+#[cfg(test)]
+#[path = "server_places_tests.rs"]
+mod places_tests;
 
 #[cfg(test)]
 #[path = "server_traffic_tests.rs"]

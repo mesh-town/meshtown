@@ -473,12 +473,20 @@ Reply, 2 bytes: version (1) and code. Codes:
 - 3 — the port does not respond, or the name has no address that answers.
 - 5 — access is not allowed for the requester: it is not a member, or it is not in the list of the row.
 - 6 — the request could not be parsed.
-- 7 — the node serves too many requests at one time already.
+- 7 — the node serves too many requests at one time already. The node has no free place for a TCP connection, for
+  a UDP session or for a name lookup.
 - Any other code (including 2 and 4) is an "unknown code". The requester treats it as a refusal.
 
 The node that shares checks in this order: frame parsing (the whole frame has one deadline of 5 seconds) →
-permission (whether the requester is a member) → the row and its list → for a site, the lookup of the name → the
-connection. A name that is not in the table is never looked up. While the connection is open, the node watches the
+permission (whether the requester is a member) → the row and its list → a free place → for a site, the lookup of
+the name → the connection.
+
+A node serves up to 512 TCP connections and 256 UDP sessions to shared ports and sites, for all its networks
+together (`core/ports_sharing/places.rs`). When four fifths of the places of one kind are taken, the members share
+them by the same rules as the places of an exit: one member cannot take all of them. A place is held until the
+connection or the session ends.
+
+A name that is not in the table is never looked up. While the connection is open, the node watches the
 member list and the row. If the requester loses access or the row is removed, the node closes the connection.
 
 The requester of a site name has the list `ports.used_sites`: pairs of a name and the node that hosts it. When a
