@@ -13,8 +13,8 @@ fn salt_replay_refused() {
 fn salt_kept_for_whole_time_window() {
     let mut cache = SaltCache::new();
     assert!(cache.insert(SALT, 100));
-    assert!(!cache.insert(SALT, 160));
-    assert!(cache.insert(SALT, 161));
+    assert!(!cache.insert(SALT, 175));
+    assert!(cache.insert(SALT, 176));
 }
 
 #[test]

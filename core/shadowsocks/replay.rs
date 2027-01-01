@@ -3,19 +3,21 @@
 use std::collections::{HashSet, VecDeque};
 
 use super::cipher::SALT_LEN;
+use super::handshake::HANDSHAKE_LIMIT;
 
 /// Largest allowed difference between message time and local time, in seconds.
 pub const MAX_TIME_DIFF: u64 = 30;
-/// How long a salt stays in memory, in seconds: the whole time window of `time_ok`,
-/// that is 2 x MAX_TIME_DIFF, edge included.
-pub const SALT_KEEP: u64 = 60;
+/// How long a salt stays in memory, in seconds, edge included. It is the sum of the time window of `time_ok`
+/// (2 x MAX_TIME_DIFF), the time limit of a handshake and 5 s of margin. The server takes the time of a
+/// connection before it reads the request, so a slow connection can bring a request as old as the handshake limit.
+pub const SALT_KEEP: u64 = 2 * MAX_TIME_DIFF + HANDSHAKE_LIMIT.as_secs() + 5;
 
 /// True when the message time is within 30 seconds of `now`.
 pub fn time_ok(timestamp: u64, now: u64) -> bool {
     timestamp.abs_diff(now) <= MAX_TIME_DIFF
 }
 
-/// Salts seen in the last 60 seconds (edge included). No false positives.
+/// Salts seen in the last `SALT_KEEP` seconds (edge included). No false positives.
 #[derive(Debug, Default)]
 pub struct SaltCache {
     order: VecDeque<(u64, [u8; SALT_LEN])>,
