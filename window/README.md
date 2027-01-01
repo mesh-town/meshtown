@@ -9,6 +9,14 @@ view).
   - `open <url>` — go to the address and show the window. The first line of a new window is always `open`.
   - `load <url>` — go to the address. The window stays hidden or behind, and the focus does not move.
   - `show` — show the window.
+  - `proven` — do the load that the window holds. The window stays hidden or behind, and the focus does not move.
+    It is not a first line.
+- **The check request.** The window loads a page of the node only when the node is proven. An `open` or `load`
+  command is such a proof, and so is a change of the section (`#…`). For any other load (for example "Reload", a
+  download or "Back") the window holds the load and writes `check` to its standard output. The tray answers
+  `proven` when the program on the page port proves that it is the node. Without an answer nothing happens. The
+  window holds only the last load. The rule is in `src/gate.rs`. Each load gets its own address: the window
+  adds the parameter `w=<number>`.
 - **The sign-in request.** The page can send one message to the window: `signin` or `signin #<section>`, where the
   section has 1 to 64 characters of `A-Z a-z 0-9 / _ -`. The window takes it only from a page of the node port and
   writes it as one line to its standard output. The tray reads it in `core/tray/window_sign_in.rs`.
@@ -19,5 +27,5 @@ view).
   depend on `meshtown-core`.
 
 Layout: `src/main.rs` (entry point and exit codes), `src/command.rs` (the input lines), `src/window.rs`,
-`src/nav.rs`, `src/request.rs` (the sign-in request), `src/menu.rs` (macOS menu), `src/browser.rs` (links that go to the browser), `src/log.rs`. Tests:
+`src/gate.rs` (the load rule), `src/nav.rs`, `src/request.rs` (the sign-in request), `src/menu.rs` (macOS menu), `src/browser.rs` (links that go to the browser), `src/log.rs`. Tests:
 `src/*_tests.rs` and `tests/`.

@@ -8,6 +8,7 @@ fn bad_first_line_exits_2() {
     let inputs = [
         "",
         "show\n",
+        "proven\n",
         "open https://example.org/?token=SECRET\n",
         "open http://127.0.0.1:7777@evil.example/\n",
     ];

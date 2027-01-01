@@ -1,7 +1,8 @@
 //! Lines the tray writes to the standard input of the window process.
 //!
 //! `open <url>` — go to the address and show the window. `load <url>` — go to the address; the window stays
-//! hidden or behind, and the focus does not move. `show` — only show the window and give it focus.
+//! hidden or behind, and the focus does not move. `show` — only show the window and give it focus. `proven` —
+//! the node is proven: do the held load (see `gate`).
 //! The error text never contains the line: an address can carry a session token.
 
 /// One command from the tray.
@@ -10,6 +11,7 @@ pub enum Command {
     Open(String),
     Load(String),
     Show,
+    Proven,
 }
 
 impl Command {
@@ -17,7 +19,7 @@ impl Command {
     pub fn address(&self) -> Option<&str> {
         match self {
             Command::Open(url) | Command::Load(url) => Some(url),
-            Command::Show => None,
+            Command::Show | Command::Proven => None,
         }
     }
 
@@ -25,7 +27,7 @@ impl Command {
     pub fn shows(&self) -> bool {
         match self {
             Command::Open(_) | Command::Show => true,
-            Command::Load(_) => false,
+            Command::Load(_) | Command::Proven => false,
         }
     }
 }
@@ -38,6 +40,9 @@ pub fn parse(line: &str) -> Result<Command, &'static str> {
     }
     if line == "show" {
         return Ok(Command::Show);
+    }
+    if line == "proven" {
+        return Ok(Command::Proven);
     }
     let Some((verb, url)) = line.split_once(' ') else {
         return Err("unknown command");

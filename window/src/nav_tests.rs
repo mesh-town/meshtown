@@ -111,3 +111,14 @@ fn new_window_other_port_goes_out() {
     let url = "http://127.0.0.1:7778/";
     assert_eq!(decide(url), (vec![], vec![url.to_string()]));
 }
+
+#[test]
+fn own_new_window_asks_first() {
+    let (gate, mut out) = (std::cell::RefCell::default(), Vec::new());
+    let url = "http://127.0.0.1:7777/?token=T2";
+    crate::gate::new_window(&gate, origin(), url, &mut out, |_| panic!("own address"));
+    assert_eq!(out, b"check\n");
+    let step = gate.borrow_mut().proven(None);
+    let load = "http://127.0.0.1:7777/?token=T2&w=1".to_string();
+    assert_eq!(step, Some(crate::gate::Step::Load(load)));
+}
