@@ -11,28 +11,28 @@ use super::types::{ApiError, Reply};
 /// `parse_response` → `reply_from_response`.
 pub(crate) async fn get_state(port: u16, token: &str) -> Result<Reply, ApiError> {
     let request = request_bytes_without_body("GET", "/api/state", port, token);
-    let (status, body) = exchange(&request, port).await?;
+    let (status, body) = exchange(&request, port, token).await?;
     Ok(reply_from_response(status, &body))
 }
 
 /// The summary of all networks (`GET /api/overview`). The same chain as `get_state`.
 pub(crate) async fn get_overview(port: u16, token: &str) -> Result<Reply, ApiError> {
     let request = request_bytes_without_body("GET", OVERVIEW_PATH, port, token);
-    let (status, body) = exchange(&request, port).await?;
+    let (status, body) = exchange(&request, port, token).await?;
     Ok(reply_from_response(status, &body))
 }
 
 /// The tag of the latest release (`GET /api/latest-release`). The same chain as `get_state`.
 pub(crate) async fn get_latest_release(port: u16, token: &str) -> Result<Reply, ApiError> {
     let request = request_bytes_without_body("GET", LATEST_RELEASE_PATH, port, token);
-    let (status, body) = exchange(&request, port).await?;
+    let (status, body) = exchange(&request, port, token).await?;
     Ok(reply_from_response(status, &body))
 }
 
 /// Node stop (`POST /api/actions/stop`). The same chain as `get_state`.
 pub(crate) async fn post_stop(port: u16, token: &str) -> Result<Reply, ApiError> {
     let request = request_bytes_without_body("POST", "/api/actions/stop", port, token);
-    let (status, body) = exchange(&request, port).await?;
+    let (status, body) = exchange(&request, port, token).await?;
     Ok(reply_from_response(status, &body))
 }
 
@@ -43,7 +43,7 @@ pub(crate) async fn get_config(
     slot: Option<&str>,
 ) -> Result<Reply, ApiError> {
     let request = request_bytes_without_body("GET", &api_path(slot, "config"), port, token);
-    let (status, body) = exchange(&request, port).await?;
+    let (status, body) = exchange(&request, port, token).await?;
     Ok(reply_from_response(status, &body))
 }
 
@@ -56,7 +56,7 @@ pub(crate) async fn post_invite(
 ) -> Result<Reply, ApiError> {
     let path = api_path(slot, "network/invite");
     let request = request_bytes_without_body("POST", &path, port, token);
-    let (status, body) = exchange_within(&request, port, INVITE_EXCHANGE_TIMEOUT).await?;
+    let (status, body) = exchange_within(&request, port, token, INVITE_EXCHANGE_TIMEOUT).await?;
     Ok(reply_from_response(status, &body))
 }
 
@@ -69,13 +69,17 @@ pub(crate) async fn put_config(
     body: &[u8],
 ) -> Result<Reply, ApiError> {
     let request = request_bytes_put(&api_path(slot, "config"), port, token, body);
-    let (status, response_body) = exchange(&request, port).await?;
+    let (status, response_body) = exchange(&request, port, token).await?;
     Ok(reply_from_response(status, &response_body))
 }
 
 #[cfg(test)]
 #[path = "client_tests.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "client_proof_tests.rs"]
+mod proof_tests;
 
 #[cfg(test)]
 #[path = "client_invite_tests.rs"]

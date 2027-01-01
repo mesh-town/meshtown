@@ -768,7 +768,7 @@ async fn node_ready(port: u16, token_dir: &Option<PathBuf>) -> bool {
     if token.is_empty() {
         return false;
     }
-    super::probe_blocking(move || probe::node_accepts_token(port, &token)).await
+    super::probe_blocking(move || probe::node_proves_token(port, &token)).await
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]

@@ -1,6 +1,7 @@
 //! Page launch settings and outward handles: `WebOptions`, `WebHandle`, `WebShared`.
 
 use std::path::PathBuf;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
 
 pub const TOKEN_FILE_NAME: &str = "web-token";
@@ -51,6 +52,8 @@ pub struct WebShared {
     pub(crate) rebind: tokio::sync::Notify,
     /// The latest GitHub release, asked only by `GET /api/latest-release`.
     pub(crate) release: super::latest_release::ReleaseCache,
+    /// The page is about to release its port, so it gives no more proofs.
+    closing: AtomicBool,
 }
 
 impl WebShared {
@@ -61,6 +64,7 @@ impl WebShared {
             auth,
             rebind: tokio::sync::Notify::new(),
             release: new_release_cache(),
+            closing: AtomicBool::new(false),
         }
     }
 
@@ -84,6 +88,14 @@ impl WebShared {
     pub(crate) fn set_token(&self, token: String) {
         let mut guard = self.token.write().unwrap_or_else(|e| e.into_inner());
         *guard = token;
+    }
+
+    pub(crate) fn close_page(&self) {
+        self.closing.store(true, Ordering::SeqCst);
+    }
+
+    pub(crate) fn is_closing(&self) -> bool {
+        self.closing.load(Ordering::SeqCst)
     }
 
     pub fn port(&self) -> u16 {

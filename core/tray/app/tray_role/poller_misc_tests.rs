@@ -45,7 +45,8 @@ async fn poller_bad_token() {
     let (handle, _node) = start_fake(0, &node_dir).await;
     let port = handle.shared.port();
     let mut rig = Rig::start(port, tray_dir.join("web-token"), true, spawn_panics());
-    rig.probe.log("HTTP 401");
+    rig.probe
+        .log("the page did not prove that it knows the token");
     rig.probe
         .view("PortBusy", |v| v.page == PageState::PortBusy(port));
     rig.quit();

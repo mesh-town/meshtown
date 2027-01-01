@@ -6,6 +6,8 @@ use std::io::Read;
 use std::path::PathBuf;
 use std::time::Duration;
 
+use super::api_error;
+use crate::cli::exit::NotRunning;
 use crate::config::config_file::{self, ConfigSource, LoadedConfigFile, Settings};
 use crate::web_gui::probe;
 pub(crate) use crate::web_gui::probe::LinkError;
@@ -66,6 +68,15 @@ impl Target {
         body: Option<&str>,
     ) -> Result<(u16, String), LinkError> {
         call(self.port, &self.token(), method, path, body)
+    }
+
+    /// A failed call as an error for the command.
+    pub(crate) fn link_error(&self, e: LinkError) -> anyhow::Error {
+        match e {
+            LinkError::NotRunning => anyhow::Error::new(NotRunning { port: self.port }),
+            LinkError::NotProven => api_error::not_proven(self.port, self.config_given),
+            other => other.into_error(),
+        }
     }
 
     /// `GET path` with a body that is read as it arrives.

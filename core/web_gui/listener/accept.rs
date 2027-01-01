@@ -98,6 +98,8 @@ pub(super) async fn accept_loop(
         }
     }
 
+    // Before the port is free: a connection that stays open must not prove anything for its next owner.
+    shared.close_page();
     listeners.close_all().await;
 
     let drained =

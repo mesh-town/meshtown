@@ -270,3 +270,9 @@ mod notice;
 // The event detector wired into the poller: same recorded outputs as the click tests.
 #[path = "poller_events_link_tests.rs"]
 mod events_link;
+
+#[test]
+fn invite_from_not_proven_is_no_answer() {
+    let reply = Err(ApiError::NotProven);
+    assert_eq!(invite_from(&reply), Err(REASON_NO_ANSWER));
+}

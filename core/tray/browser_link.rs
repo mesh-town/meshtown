@@ -4,7 +4,7 @@
 
 use std::time::Duration;
 
-use crate::web_gui::probe::call_within;
+use crate::web_gui::probe::{call_within, node_proves_token};
 
 const ASK_TIMEOUT: Duration = Duration::from_secs(2);
 
@@ -28,6 +28,18 @@ pub(crate) fn for_browser(url: &str) -> String {
         super::log_tray("link request failed");
     }
     rewrite(url, answer.ok())
+}
+
+/// The address for the desktop window. It keeps the token only when the node on the port proves that it
+/// knows the token. The call blocks for at most one second.
+pub(crate) fn for_window(url: &str) -> String {
+    let Some(token) = param_of(url, "token") else {
+        return url.to_string();
+    };
+    match port_of(url).is_some_and(|port| node_proves_token(port, &token)) {
+        true => url.to_string(),
+        false => rewrite(url, None),
+    }
 }
 
 /// Swaps the `token` value of `url` for the one in the first address of the answer. Without a good answer, or

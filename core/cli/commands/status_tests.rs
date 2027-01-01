@@ -1,6 +1,8 @@
 use serde_json::{json, Value};
 
 use super::*;
+use crate::cli::commands::client::Target;
+use crate::web_gui::page_proof::stranger::{Stranger, STRANGER_ANSWERS};
 
 fn two_nets() -> Vec<Value> {
     vec![
@@ -213,4 +215,37 @@ fn timeout_of_lonely_town_has_the_invite_hint() {
     };
     let text = crowded.timed_out(5).to_string();
     assert!(!text.contains("Nobody else"), "{text}");
+}
+
+#[test]
+fn status_names_the_unproven_page() {
+    let stranger = Stranger::start(STRANGER_ANSWERS[1]);
+    let dir = std::env::temp_dir().join(format!("status_proof-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    std::fs::write(dir.join("web-token"), "PERM").unwrap();
+    let g = Globals {
+        config: Some(dir.join("config.json")),
+        web_port: Some(stranger.port),
+        ..Default::default()
+    };
+    let head = format!(
+        "The program on port {} did not prove that it is the Mesh Town node with these settings. No token was sent.",
+        stranger.port
+    );
+    let with_config = Node::connect(&g).err().expect("a stranger").to_string();
+    assert_eq!(
+        with_config,
+        format!("{head} Check that --config points at the settings of the running Mesh Town. If you updated Mesh Town, restart it.")
+    );
+    let mut target = Target::resolve(g.config.clone(), g.web_port).unwrap();
+    target.config_given = false;
+    let error = target
+        .call("GET", "/api/nets", None)
+        .expect_err("a stranger");
+    assert_eq!(
+        target.link_error(error).to_string(),
+        format!("{head} Run the command as the user that runs Mesh Town, or use --config. If you updated Mesh Town, restart it.")
+    );
+    assert!(!stranger.saw("PERM"));
+    let _ = std::fs::remove_dir_all(&dir);
 }

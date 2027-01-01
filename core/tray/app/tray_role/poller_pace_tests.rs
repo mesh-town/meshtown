@@ -6,7 +6,8 @@ use super::*;
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant as StdInstant};
 
-use crate::tray::app::local_api::tests::{start_fake, temp_dir};
+use crate::tray::app::local_api::tests::{start_fake, temp_dir, FAKE_TOKEN};
+use crate::web_gui::page_proof::test_support::read_past_proof;
 
 /// A slow production-like period and a short one for the start.
 const PACE: PollTiming = PollTiming {
@@ -47,11 +48,11 @@ async fn forward(
     to: u16,
     hits: &Mutex<Vec<StdInstant>>,
 ) -> std::io::Result<()> {
-    use tokio::io::{AsyncReadExt, AsyncWriteExt};
+    use tokio::io::AsyncWriteExt;
     let mut out = tokio::net::TcpStream::connect(("127.0.0.1", to)).await?;
-    let mut buf = vec![0u8; 8192];
-    let n = inbound.read(&mut buf).await?;
-    let head = String::from_utf8_lossy(&buf[..n]).replace(&from.to_string(), &to.to_string());
+    // The node signs its own port, so the forwarder answers the proof for the port that it listens on.
+    let first = read_past_proof(inbound, FAKE_TOKEN).await;
+    let head = String::from_utf8_lossy(&first).replace(&from.to_string(), &to.to_string());
     if !head.contains("/api/latest-release") {
         hits.lock().unwrap().push(StdInstant::now());
     }

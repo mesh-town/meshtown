@@ -1,4 +1,5 @@
 use super::*;
+use crate::web_gui::page_proof::stranger::{Stranger, STRANGER_ANSWERS};
 
 const PERM_URL: &str = "http://127.0.0.1:7070/?token=PERM#peers/x";
 
@@ -118,4 +119,41 @@ async fn for_browser_asks_the_node_with_the_permanent_token() {
     .await
     .unwrap();
     assert!(matches!(reply, Ok((200, _))), "{reply:?}");
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn window_link_keeps_the_token_of_a_proven_node() {
+    use crate::tray::app::local_api::tests::{start_fake, temp_dir, FAKE_TOKEN};
+    let dir = temp_dir("window-link");
+    let (handle, _node) = start_fake(0, &dir).await;
+    let url = format!(
+        "http://127.0.0.1:{}/?token={FAKE_TOKEN}#peers",
+        handle.shared.port()
+    );
+    let asked = url.clone();
+    let got = crate::node::output::spawn_blocking(move || for_window(&asked))
+        .await
+        .unwrap();
+    assert_eq!(got, url);
+    handle.shutdown(Duration::from_secs(2)).await;
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn window_link_to_a_stranger_has_no_token() {
+    let stranger = Stranger::start(STRANGER_ANSWERS[0]);
+    let url = format!("http://127.0.0.1:{}/?token=PERM#peers", stranger.port);
+    let got = for_window(&url);
+    assert_eq!(got, format!("http://127.0.0.1:{}/#peers", stranger.port));
+    assert!(!stranger.saw("PERM"));
+}
+
+#[test]
+fn browser_link_to_a_stranger_sends_no_token() {
+    let stranger = Stranger::start(STRANGER_ANSWERS[1]);
+    let url = format!("http://127.0.0.1:{}/?token=PERM", stranger.port);
+    let got = for_browser(&url);
+    assert_eq!(got, format!("http://127.0.0.1:{}/", stranger.port));
+    assert!(stranger.connections() > 0);
+    assert!(!stranger.saw("PERM"));
 }

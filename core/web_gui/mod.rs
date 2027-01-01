@@ -16,6 +16,7 @@
 //! - `members` — the member-list API: DTOs and handlers
 //! - `net_brief` — `NetBrief`: the short form of one network slot
 //! - `net_name` — the display name of a network
+//! - `page_proof` — the proof that the program on the page port knows the page token
 //! - `probe` — a small HTTP/1.0 client for the node page on loopback
 //! - `snapshot_exit` — the snapshot structs of the exit state and the routing decision
 //! - `snapshot_load` — the snapshot structs of the exit-overload fields
@@ -41,6 +42,7 @@ pub(crate) mod members;
 mod net_brief;
 pub mod net_name;
 mod options;
+pub(crate) mod page_proof;
 pub(crate) mod probe;
 mod ring;
 mod routes;

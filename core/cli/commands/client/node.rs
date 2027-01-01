@@ -6,9 +6,9 @@ use std::io::Read;
 use serde_json::{json, Value};
 
 use super::api_error::ApiError;
-use super::{LinkError, Target};
+use super::Target;
 use crate::cli::args::Globals;
-use crate::cli::exit::{NotRunning, UsageError};
+use crate::cli::exit::UsageError;
 use crate::cli::program_name::program_name;
 
 /// The most bytes of a refusal that are read.
@@ -65,7 +65,7 @@ impl Node {
         match self.target.stream(path) {
             Ok((status, body)) if status / 100 == 2 => Ok(body),
             Ok((status, body)) => Err(refusal(status, body, self.target.config_given)),
-            Err(e) => Err(link_failure(e, self.target.port)),
+            Err(e) => Err(self.target.link_error(e)),
         }
     }
 
@@ -100,14 +100,7 @@ fn request(
     let text = body.map(Value::to_string);
     match target.call(method, path, text.as_deref()) {
         Ok((status, reply)) => reply_value(status, &reply, target.config_given),
-        Err(e) => Err(link_failure(e, target.port)),
-    }
-}
-
-fn link_failure(e: LinkError, port: u16) -> anyhow::Error {
-    match e {
-        LinkError::NotRunning => anyhow::Error::new(NotRunning { port }),
-        other => other.into_error(),
+        Err(e) => Err(target.link_error(e)),
     }
 }
 

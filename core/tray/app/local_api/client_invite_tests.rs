@@ -8,8 +8,10 @@ use super::*;
 
 use std::time::{Duration, Instant};
 
-use tokio::io::{AsyncReadExt, AsyncWriteExt};
+use tokio::io::AsyncWriteExt;
 use tokio::net::{TcpListener, TcpStream};
+
+use crate::web_gui::page_proof::test_support::read_past_proof;
 use tokio::task::JoinHandle;
 
 use super::super::transport::{exchange_within, INVITE_EXCHANGE_TIMEOUT};
@@ -170,8 +172,7 @@ async fn setup(node: Node) -> StubNode {
 /// One connection: reads the request, then stays silent or answers according to `node`; keeps the connection open
 /// until the end of the test runtime.
 async fn serve(mut socket: TcpStream, node: Node) {
-    let mut request = [0u8; 4096];
-    let _ = socket.read(&mut request).await;
+    read_past_proof(&mut socket, FAKE_TOKEN).await;
     if let Node::AnswersAfter(delay) = node {
         tokio::time::sleep(delay).await;
         let _ = socket.write_all(http_200(BODY).as_bytes()).await;
@@ -189,5 +190,5 @@ fn http_200(body: &str) -> String {
 /// An invite request straight through `exchange_within` with its own limit.
 async fn when_exchanging(node: &StubNode, limit: Duration) -> Result<(u16, Vec<u8>), ApiError> {
     let request = request_bytes_without_body("POST", "/api/network/invite", node.port, FAKE_TOKEN);
-    exchange_within(&request, node.port, limit).await
+    exchange_within(&request, node.port, FAKE_TOKEN, limit).await
 }
