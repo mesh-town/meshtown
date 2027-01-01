@@ -214,6 +214,8 @@ Phones, tablets and other computers can reach the town through a node's proxy. E
 - On a router: `http://<router IP address>:1080/proxy.pac`, for example `http://192.168.1.1:1080/proxy.pac`. Before that, open the
   proxy for the home network. Set `"socks": {"access": "localnet"}` in the settings file. Then restart the service.
 
+In the setup address, use the IP address, not a name such as `router.lan`: the node refuses the PAC under any name except `localhost`.
+
 The proxy has no password. Any device on the home network can use it. If the guest Wi-Fi is not separate from the home network, guest devices can use it too. Do
 not open port 1080 on the WAN side (the router's internet side).
 
