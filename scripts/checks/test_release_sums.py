@@ -3,15 +3,13 @@
 The download steps and the checksum step run here in bash, with a stub instead of `gh`.
 """
 
-import hashlib
-import os
 import re
-import subprocess
 import tempfile
 import unittest
 from pathlib import Path
 
-from workflow_text import code, jobs, step_env, step_script
+from workflow_fixtures import executable, run_step, sum_of
+from workflow_text import jobs, step_env, trigger_block
 
 SCRIPTS = Path(__file__).resolve().parents[1]
 DIST_STEP = ("dist.yml", "Download the files of the release")
@@ -48,9 +46,8 @@ class TheSumOfTheBuild(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             write(root, BUILT)
-            env = {"PATH": os.environ["PATH"], "VERSION": "1.2.3", "GITHUB_OUTPUT": str(root / "output")}
-            done = subprocess.run(["bash", "-c", step_script("release.yml", "Checksums", job="dist-release")],
-                                  cwd=root, env=env, capture_output=True, text=True)
+            env = {"VERSION": "1.2.3", "GITHUB_OUTPUT": str(root / "output")}
+            done = run_step(root, "release.yml", "Checksums", env, job="dist-release")
             self.assertEqual(done.returncode, 0, done.stderr)
             line = f"sums_sha256={sum_of((root / 'SHA256SUMS').read_text())}\n"
             self.assertEqual((root / "output").read_text(), line)
@@ -83,16 +80,12 @@ class TheSumOfTheBuild(unittest.TestCase):
 
 def required(workflow, trigger):
     """The `required:` value of the input sums_sha256 of a trigger."""
-    block = re.search(rf"^  {trigger}:\n((?:    .*\n|\n)*)", code(workflow) + "\n", re.M).group(1)
+    block = trigger_block(workflow, trigger, "inputs")
     return re.search(r"^      sums_sha256:\n(?:        .*\n)*?        required: (\w+)$", block, re.M).group(1)
 
 
 def listing(files):
     return "".join(f"{sum_of(text)}  {name}\n" for name, text in files.items())
-
-
-def sum_of(text):
-    return hashlib.sha256(text.encode()).hexdigest()
 
 
 def write(folder, files):
@@ -108,19 +101,15 @@ def run_download(workflow, step, files, number):
         release = root / "release"
         release.mkdir()
         write(release, {**files, "SHA256SUMS": listing(files)})
-        stub = root / "gh"
-        stub.write_text('''#!/bin/bash
+        executable(root / "bin" / "gh", '''#!/bin/bash
 printf '%s\\n' "$@" > args
 while [ "$1" != --dir ]; do shift; done
 mkdir -p "$2" && cp release/* "$2"
 ''')
-        stub.chmod(0o755)
         values = {"${{ inputs.sums_sha256 }}": number, "${{ inputs.tag }}": "v1.2.3",
                   "${{ github.token }}": "token", "${{ inputs.release_repo || github.repository }}": "owner/releases"}
         env = {name: values[value] for name, value in step_env(workflow, step).items()}
-        env.update(PATH=f"{root}:{os.environ['PATH']}", VERSION="1.2.3")
-        done = subprocess.run(["bash", "-c", step_script(workflow, step)], cwd=root, env=env,
-                              capture_output=True, text=True)
+        done = run_step(root, workflow, step, {**env, "VERSION": "1.2.3"})
         return done, (root / "args").read_text().splitlines()
 
 

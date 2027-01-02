@@ -1,11 +1,12 @@
 """Tests of check_sums.py: the downloaded files must match the sums of the build."""
 
-import hashlib
 import subprocess
 import sys
 import tempfile
 import unittest
 from pathlib import Path
+
+from workflow_fixtures import sum_of
 
 SCRIPT = Path(__file__).with_name("check_sums.py")
 HOW = ("shasum -a 256 assets-dist/SHA256SUMS", "job dist-release, step Checksums", "Do not compute it from a downloaded file")
@@ -83,10 +84,6 @@ class CheckSums(unittest.TestCase):
                 done = run(*args)
                 self.assertEqual(done.returncode, 2)
                 self.assertIn("usage:", done.stderr)
-
-
-def sum_of(text):
-    return hashlib.sha256(text.encode()).hexdigest()
 
 
 def run(*args):
