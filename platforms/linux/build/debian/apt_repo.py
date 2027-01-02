@@ -3,31 +3,23 @@
 import argparse
 import email.utils
 import gzip
-import hashlib
 import io
 import re
 import shutil
 import subprocess
 import sys
-import tempfile
 import time
 from pathlib import Path
 
 import deb
+from apt_common import RepoError, release_sums, sha
+from apt_published import check_published
+from apt_sign import sign_release, verify_release
 
 POOL = Path("pool/main/m/meshtown")
 NAME = re.compile(r"^meshtown_(\d+)\.(\d+)\.(\d+)_(amd64|arm64)\.deb$")
 HEAD = ("Origin: Mesh Town\nLabel: Mesh Town\nSuite: stable\nCodename: stable\n")
 TAIL = ("Architectures: amd64 arm64\nComponents: main\nDescription: Mesh Town packages\nAcquire-By-Hash: yes\n")
-REFUSAL = "do not publish again; find out who changed the repository"
-
-
-class RepoError(Exception):
-    pass
-
-
-def sha(data: bytes) -> str:
-    return hashlib.sha256(data).hexdigest()
 
 
 def parse_name(name: str):
@@ -124,21 +116,16 @@ def release_text(files: dict, ts: float) -> str:
     return f"{HEAD}Date: {date}\n{TAIL}SHA256:\n{lines}"
 
 
-def _release_fields(stable: Path):
+def _old_release(stable: Path) -> str:
     try:
-        return (Path(stable) / "Release").read_text().split("SHA256:\n")
+        return (Path(stable) / "Release").read_text()
     except (OSError, UnicodeDecodeError):
-        return None
+        return ""
 
 
 def previous_hashes(stable: Path) -> dict:
-    parts = _release_fields(stable)
     out = {}
-    for line in (parts[1].splitlines() if parts and len(parts) > 1 else []):
-        fields = line.split()
-        if len(fields) != 3:
-            continue
-        digest, _, rel = fields
+    for digest, rel in release_sums(_old_release(stable)):
         folder = Path(rel).parent
         data = _read_old(Path(stable), folder, rel, digest)
         if data is not None:
@@ -154,8 +141,7 @@ def _read_old(stable: Path, folder: Path, rel: str, digest: str):
 
 
 def _old_date(stable: Path):
-    parts = _release_fields(stable)
-    m = re.search(r"^Date: (.*)$", parts[0], re.M) if parts else None
+    m = re.search(r"^Date: (.*)$", _old_release(stable), re.M)
     try:
         return email.utils.parsedate_to_datetime(m.group(1)).timestamp() if m else None
     except (TypeError, ValueError):
@@ -184,112 +170,6 @@ def write_dists(repo: Path, pool: dict, now: float) -> Path:
 def _put(path: Path, data: bytes) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_bytes(data)
-
-
-def _gpg(home: Path, *args, tool="gpg", cwd=None) -> str:
-    cmd = [tool, "--homedir", str(home)] + (["--batch"] if tool == "gpg" else []) + [str(a) for a in args]
-    return subprocess.run(cmd, check=True, capture_output=True, text=True, cwd=cwd).stdout
-
-
-def _fingerprints(listing: str) -> list:
-    out, after_sec = [], False
-    for line in listing.splitlines():
-        f = line.split(":")
-        if f[0] == "sec":
-            after_sec = True
-        elif f[0] == "fpr" and after_sec:
-            out.append(f[9])
-            after_sec = False
-        elif f[0] in ("ssb", "pub"):
-            after_sec = False
-    return out
-
-
-def sign_release(stable: Path, key: Path) -> None:
-    home = Path(tempfile.mkdtemp(prefix="mt-gpg-"))
-    try:
-        _gpg(home, "--import", Path(key).resolve())
-        fprs = _fingerprints(_gpg(home, "--with-colons", "--list-secret-keys"))
-        if len(fprs) != 1:
-            raise RepoError(f"expected one secret key in {key}, found {len(fprs)}")
-        sign = ["--yes", "--local-user", fprs[0], "--digest-algo", "SHA512"]
-        _gpg(home, *sign, "--clearsign", "-o", stable / "InRelease", stable / "Release")
-        _gpg(home, *sign, "--armor", "--detach-sign", "-o", stable / "Release.gpg", stable / "Release")
-    finally:
-        subprocess.run(["gpgconf", "--homedir", str(home), "--kill", "gpg-agent"], capture_output=True)
-        shutil.rmtree(home, ignore_errors=True)
-
-
-def verify_release(stable: Path, pubkey: Path) -> None:
-    home = Path(tempfile.mkdtemp(prefix="mt-gpg-"))
-    try:
-        for files in (["InRelease"], ["Release.gpg", "Release"]):
-            r = subprocess.run(["gpgv", "--homedir", str(home), "--keyring", str(Path(pubkey).resolve()), *files],
-                               cwd=stable, capture_output=True, text=True)
-            if r.returncode != 0:
-                raise RepoError(f"signature check failed for {files[0]}: {r.stderr.strip()}")
-    finally:
-        shutil.rmtree(home, ignore_errors=True)
-
-
-def _refuse(what: str):
-    raise RepoError(f"{what}; {REFUSAL}")
-
-
-def _check_no_links(repo: Path) -> None:
-    for path in [repo, *sorted(repo.rglob("*"))]:
-        if path.is_symlink():
-            _refuse(f"symbolic link: {path.relative_to(repo.parent).as_posix()}")
-
-
-def _check_signature(stable: Path, pubkey: Path) -> None:
-    if not stable.is_dir():
-        _refuse("no published release: dists/stable is not a folder")
-    try:
-        verify_release(stable, pubkey)
-    except RepoError as e:
-        _refuse(str(e))
-
-
-def _listed_in(stable: Path, rel: str, digest: str) -> dict:
-    """Pool path -> sha256 from one Packages file, which must have the digest that Release gives."""
-    index = stable / rel
-    if not index.is_file() or sha(index.read_bytes()) != digest:
-        _refuse(f"{rel} is missing or does not match Release")
-    return dict(re.findall(r"^Filename: (.*)\nSize: \d+\nSHA256: (.*)$", index.read_text(), re.M))
-
-
-def _listed_debs(stable: Path) -> dict:
-    out = {}
-    release = (stable / "Release").read_text()
-    for digest, rel in re.findall(r"^ ([0-9a-f]{64}) \d+ (\S+/Packages)$", release, re.M):
-        out.update(_listed_in(stable, rel, digest))
-    return out
-
-
-def _check_pool_file(repo: Path, path: Path, listed: dict) -> None:
-    name = path.relative_to(repo).as_posix()
-    if name not in listed:
-        _refuse(f"{name} is not in the published Packages")
-    if sha(path.read_bytes()) != listed[name]:
-        _refuse(f"{name} does not match the published Packages")
-
-
-# To change the signing key, make three releases. (1) keys/meshtown.gpg holds both public keys
-# (cat old.gpg new.gpg), the old key signs: installed nodes get the new key. (2) Both public keys, the new key signs.
-# (3) Only the new public key. The check accepts a signature of any key in the file.
-def check_published(repo, pubkey) -> None:
-    """Refuses a repository whose pool is not exactly what its signed Release describes."""
-    repo = Path(repo)
-    _check_no_links(repo)
-    files = sorted(p for p in (repo / "pool").rglob("*") if not p.is_dir())
-    if not files and not (repo / "dists").exists():
-        return  # the first publication
-    stable = repo / "dists" / "stable"
-    _check_signature(stable, pubkey)
-    listed = _listed_debs(stable)
-    for path in files:
-        _check_pool_file(repo, path, listed)
 
 
 def update(repo, incoming, keep, key, pubkey=deb.KEYRING, now=None) -> None:
