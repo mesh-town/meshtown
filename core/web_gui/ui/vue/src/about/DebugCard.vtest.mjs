@@ -56,7 +56,7 @@ describe("DebugCard", () => {
     expect(button.text()).toBe("Share log…");
     expect(navigateTo).not.toHaveBeenCalled();
     await button.trigger("click");
-    expect(navigateTo).toHaveBeenCalledWith("/api/support-report?token=tok%20en");
+    expect(navigateTo).toHaveBeenCalledWith(expect.stringMatching(/^\/api\/support-report\?d=[a-z0-9]+&token=tok%20en$/));
   });
 
   it.each([["iPhone", IPHONE], ["Android", ANDROID]])("%s in a town: the button and the switch", async (_, ua) => {

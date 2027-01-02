@@ -32,6 +32,13 @@ describe("api", () => {
     });
   });
 
+  it("requests bypass the browser cache", async () => {
+    const w = setup({ reply: () => json(200, {}) });
+    await api("GET", "/api/overview", null, w.deps);
+    await api("POST", "/api/x", { a: 1 }, w.deps);
+    assert.deepEqual(w.calls.map((c) => [c.init.method, c.init.cache]), [["GET", "no-store"], ["POST", "no-store"]]);
+  });
+
   describe("body is not JSON or is empty", () => {
     it("204 — null", async () => {
       const w = setup({ reply: () => new Response(null, { status: 204 }) });

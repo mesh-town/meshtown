@@ -106,15 +106,18 @@ describe("texts and addresses", () => {
     assert.equal(logRingMaxLines(undefined), 2000);
     assert.equal(logRingMaxLines({ ring_lines: 50 }), 50);
   });
-  it("pollPath and downloadUrl", () => {
+  it("pollPath: the lines after the last one read", () => {
     assert.equal(pollPath(12), "/api/log?after=12&limit=500");
-    assert.equal(downloadUrl("a b&c"), "/api/log/download?token=a%20b%26c");
   });
-  it("reportUrl: the support report address with the token", () => {
-    assert.equal(reportUrl("a b&c"), "/api/support-report?token=a%20b%26c");
-    assert.equal(downloadUrl(""), "/api/log/download");
-    assert.equal(reportUrl(""), "/api/support-report");
-  });
+  for (const [name, url, path] of [["downloadUrl", downloadUrl, "/api/log/download"], ["reportUrl", reportUrl, "/api/support-report"]]) {
+    it(name + ": the address with the token; without a token only the random part", () => {
+      assert.deepEqual(addressParts(url("a b&c")), [path, ["d", "token"], "a b&c"]);
+      assert.deepEqual(addressParts(url("")), [path, ["d"], null]);
+    });
+    it(name + ": each download has its own address", () => {
+      assert.notEqual(url("t"), url("t"));
+    });
+  }
   it("pollErrorText: status 0 — silently, anything else — \"Couldn't update the log: …\"", () => {
     assert.equal(pollErrorText({ status: 0, message: "Node is not responding" }), "");
     assert.equal(pollErrorText({ status: 500, message: "Node responded with an error (code 500)" }), "Couldn't update the log: node responded with an error (code 500)");
@@ -139,7 +142,7 @@ describe("log by network", () => {
       assert.equal(pollPath(5, null), "/api/log?after=5&limit=500");
     });
     it("the download address has no filter: the whole log", () => {
-      assert.equal(downloadUrl("t"), "/api/log/download?token=t");
+      assert.deepEqual(addressParts(downloadUrl("t")), ["/api/log/download", ["d", "token"], "t"]);
     });
   });
 
@@ -232,4 +235,10 @@ function setup(nets) {
 function leave(store, id) {
   store.nets = store.nets.filter((n) => n.id !== id);
   delete store.slots[id];
+}
+
+/** An address as [path, names of the parameters, the token]. */
+function addressParts(address) {
+  const url = new URL(address, "http://node");
+  return [url.pathname, [...url.searchParams.keys()], url.searchParams.get("token")];
 }

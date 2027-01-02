@@ -15,8 +15,13 @@ view).
   command is such a proof, and so is a change of the section (`#…`). For any other load (for example "Reload", a
   download or "Back") the window holds the load and writes `check` to its standard output. The tray answers
   `proven` when the program on the page port proves that it is the node. Without an answer nothing happens. The
-  window holds only the last load. The rule is in `src/gate.rs`. Each load gets its own address: the window
-  adds the parameter `w=<number>`.
+  window holds only the last load. The rule is in `src/gate.rs`.
+- **The address of a load.** Each load gets its own address: the window adds the parameter `w=<number>-<random>`.
+  On Windows the web view sends a request before the window refuses the load ("Reload", "Back"). The window does
+  not show the answer, but the cache can keep it. If another program used the page port at that time, no later load
+  may take that answer. The random part also keeps that program from guessing the address of the next load and
+  filling the cache for it. "Reload" of the page is safe: the web view does not take it from the cache. The refused
+  request can carry the session cookie; the node forgets its sessions when it stops.
 - **The sign-in request.** The page can send one message to the window: `signin` or `signin #<section>`, where the
   section has 1 to 64 characters of `A-Z a-z 0-9 / _ -`. The window takes it only from a page of the node port and
   writes it as one line to its standard output. The tray reads it in `core/tray/window_sign_in.rs`.

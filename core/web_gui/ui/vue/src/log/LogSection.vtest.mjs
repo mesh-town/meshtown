@@ -52,7 +52,7 @@ describe("LogSection", () => {
     expect(wrapper.get("#log-report-btn").text()).toBe("Download support report");
     expect(wrapper.get("#log-report-hint").text()).toContain("It hides keys, invite codes and page links");
     await wrapper.get("#log-report-btn").trigger("click");
-    expect(navigateTo).toHaveBeenCalledWith("/api/support-report?token=tok%20en");
+    expect(navigateTo).toHaveBeenCalledWith(expect.stringMatching(/^\/api\/support-report\?d=[a-z0-9]+&token=tok%20en$/));
   });
 
   it("another section — api is not called, neither at once nor on the timer", async () => {
@@ -68,7 +68,7 @@ describe("LogSection", () => {
     const { wrapper } = await mountLog({ activeSection: "network", diagTab: "log" });
     await wrapper.get("#log-download-btn").trigger("click");
     expect(navigateTo).toHaveBeenCalledTimes(1);
-    expect(navigateTo).toHaveBeenCalledWith("/api/log/download?token=tok%20en");
+    expect(navigateTo).toHaveBeenCalledWith(expect.stringMatching(/^\/api\/log\/download\?d=[a-z0-9]+&token=tok%20en$/));
   });
 
   it("no state yet — \"Loading log…\"", async () => {

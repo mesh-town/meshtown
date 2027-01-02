@@ -8,6 +8,7 @@
 //!   up to `#`. Some systems give the target of "Back" as the current address before the load.
 
 use std::cell::RefCell;
+use std::hash::{BuildHasher, RandomState};
 use std::io::Write;
 
 use crate::command::Command;
@@ -41,15 +42,18 @@ pub struct Gate {
     permit: Option<String>,
     held: Option<Held>,
     loads: u64,
+    /// Random for each start of the window.
+    key: RandomState,
 }
 
 impl Gate {
     /// A load that the tray asks for. It drops the held load. Returns the address to load: each load has its
-    /// own number, so no load is a change of the section of an earlier one.
+    /// own mark, so no load is a change of the section of an earlier one. Another program on the page port can
+    /// leave an answer in the cache of the web view, so the next mark does not follow from the earlier ones.
     pub fn load(&mut self, url: &str) -> String {
         self.held = None;
         self.loads += 1;
-        let url = numbered(url, self.loads);
+        let url = marked(url, self.loads, self.key.hash_one(self.loads));
         self.permit = Some(url.clone());
         url
     }
@@ -99,8 +103,8 @@ impl Gate {
     }
 }
 
-/// `url` with the parameter `w=<number>` in place of an earlier one. The section stays at the end.
-fn numbered(url: &str, number: u64) -> String {
+/// `url` with the parameter `w=<number>-<random>` in place of an earlier one. The section stays at the end.
+fn marked(url: &str, number: u64, random: u64) -> String {
     let (front, section) = url.split_at(url.find('#').unwrap_or(url.len()));
     let (path, query) = front.split_once('?').unwrap_or((front, ""));
     // The web view adds the root path itself; the permit must hold the same text.
@@ -108,7 +112,7 @@ fn numbered(url: &str, number: u64) -> String {
         true => "",
         false => "/",
     };
-    let mark = format!("w={number}");
+    let mark = format!("w={number}-{random:016x}");
     let mut params: Vec<&str> = query
         .split('&')
         .filter(|p| !p.is_empty() && !p.starts_with("w="))

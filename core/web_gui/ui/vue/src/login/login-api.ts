@@ -54,9 +54,10 @@ async function authErrorFromResponse(res: Response): Promise<AuthError> {
 }
 
 // The permanent token (if any) is also sent as a header: the password change accepts "a session or a token".
+// `no-store`: see `requestInit` in `core/api.ts`.
 function requestInit(method: string, body: unknown): RequestInit {
   const headers: Record<string, string> = {};
-  const init: RequestInit = { method, headers, credentials: "same-origin" };
+  const init: RequestInit = { method, headers, credentials: "same-origin", cache: "no-store" };
   const token = getToken();
   if (token) headers["X-Meshtown-Token"] = token;
   if (body === undefined) return init;

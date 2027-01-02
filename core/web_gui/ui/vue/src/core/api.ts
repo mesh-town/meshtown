@@ -59,9 +59,10 @@ const defaultApiDeps: ApiDeps = {
   },
 };
 
+// `no-store`: another program could answer on this port and leave its answers in the cache of the browser.
 function requestInit(token: string, method: string, body: unknown, signal: AbortSignal): RequestInit {
   const headers: Record<string, string> = { "X-Meshtown-Token": token };
-  const init: RequestInit = { method, headers, signal };
+  const init: RequestInit = { method, headers, signal, cache: "no-store" };
   if (body != null) {
     headers["Content-Type"] = "application/json";
     init.body = JSON.stringify(body);
