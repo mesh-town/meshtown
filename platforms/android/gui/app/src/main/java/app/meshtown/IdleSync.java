@@ -14,7 +14,7 @@ final class IdleSync {
         accepted = idle;
     }
 
-    /** A new node knows no wish. */
+    /** The wish of the node is unknown: the node is new, or a call failed and can still have reached the node. */
     synchronized void reset() {
         accepted = null;
     }

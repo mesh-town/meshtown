@@ -26,6 +26,15 @@ public class IdleSyncTest {
     }
 
     @Test
+    public void failedSendForgetsTheOldWish() {
+        IdleSync sync = new IdleSync();
+        sync.sent(false);
+        assertEquals(Boolean.TRUE, sync.due(true));
+        sync.reset();
+        assertEquals(Boolean.FALSE, sync.due(false));
+    }
+
+    @Test
     public void resetSendsAgain() {
         IdleSync sync = new IdleSync();
         sync.sent(true);

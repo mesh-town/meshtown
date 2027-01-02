@@ -372,7 +372,8 @@ browser sends the session cookie automatically, and the persistent token goes in
 
 The body is `{"idle": true}` or `{"idle": false}`. The answer is 200 with the same object. A body without the bool field
 `idle` gives 400 `bad_request`. In idle mode the node sends the keepalive of all links one time every 20 s.
-The Android app calls this route: the mode is on while the app is hidden and the tunnel is off.
+The Android app calls this route: the mode is on while the app is hidden and the tunnel is off. With the tunnel on, the
+mode is on while the app is hidden, the screen is off and the path through the exit has answered.
 The mode stays until the node process ends. A new process starts with the mode off.
 
 ### 1.10 Signing in to the page: `/api/auth/*`

@@ -28,7 +28,7 @@ public class NodeService extends Service {
     static final ConnectIntent connectIntent = new ConnectIntent();
     /** Whether a connection through the chosen path was opened (see {@link PathGate}); read by the activity and the tile. */
     static volatile boolean pathReady;
-    /** Whether the activity is on screen; a hidden app with the tunnel off and no restore pending polls the node rarely. */
+    /** Whether the activity is on screen; with other signs it sets the pace (see {@link PollPace}). */
     static volatile boolean appVisible;
 
     /** Ends the current wait of the poll loop so a change of pace or a new command shows at once. */
@@ -47,6 +47,7 @@ public class NodeService extends Service {
     private final ConnectGate gate = new ConnectGate();
     private final PathGate path = new PathGate();
     private final IdleSync idleSync = new IdleSync();
+    private final ScreenWatch screen = new ScreenWatch(NodeService::wake);
     private String shown = "";
 
     @Override
@@ -58,6 +59,7 @@ public class NodeService extends Service {
     public void onCreate() {
         super.onCreate();
         pathReady = false;
+        screen.start(this);
     }
 
     @Override
@@ -207,7 +209,7 @@ public class NodeService extends Service {
 
     private void pause() throws InterruptedException {
         synchronized (POLL_LOCK) {
-            POLL_LOCK.wait(PollPace.nodePollMs(TunnelService.running, appVisible, restore.holding()));
+            POLL_LOCK.wait(PollPace.nodePollMs(idle()));
         }
     }
 
@@ -239,11 +241,20 @@ public class NodeService extends Service {
         show(StatusText.notice(s, vpnOn, pathReady), vpnOn, s.inNetwork);
     }
 
+    private boolean idle() {
+        return PollPace.idle(TunnelService.running, appVisible, restore.holding(), screen.off(), path.ready());
+    }
+
     /** Tells the node about a change of the idle mode; a refused call is sent again on the next tick. */
     private void syncIdle() {
-        Boolean idle = idleSync.due(PollPace.idle(TunnelService.running, appVisible, restore.holding()));
-        if (idle != null && NodeApi.setIdle(this, idle)) {
+        Boolean idle = idleSync.due(idle());
+        if (idle == null) {
+            return;
+        }
+        if (NodeApi.setIdle(this, idle)) {
             idleSync.sent(idle);
+        } else {
+            idleSync.reset();
         }
     }
 
@@ -305,6 +316,7 @@ public class NodeService extends Service {
     @Override
     public void onDestroy() {
         stopping = true;
+        screen.stop(this);
         stopNode();
         super.onDestroy();
     }
