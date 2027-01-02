@@ -53,6 +53,16 @@ describe("creating a network", () => {
     expect(card.wrapper.emitted("done")).toEqual([["created", FRESH]]);
   });
 
+  it("Enter in the name field creates it, and a second Enter sends nothing more", async () => {
+    const card = await setup();
+    answersCreate(card.node);
+    await card.when.clicked(CREATE_TAB);
+    await card.when.typed("work");
+    await card.when.enterPressedTwice();
+    expect(card.postedPaths()).toEqual(["/api/nets", "/api/net/" + FRESH + "/network/create"]);
+    expect(card.wrapper.emitted("done")).toEqual([["created", FRESH]]);
+  });
+
   it("leaves a banner on the new tab: you are its admin", async () => {
     const card = await setup();
     answersCreate(card.node);
@@ -195,6 +205,13 @@ function cardOf(wrapper, node) {
       // The main button has the word of the "Join" tab, so it goes by its id.
       async submitted() {
         await root().get("#add-net-btn").trigger("click");
+        await settle();
+        await settle();
+      },
+      async enterPressedTwice() {
+        const field = root().get("#add-net-label-input");
+        void field.trigger("keydown", { key: "Enter" });
+        void field.trigger("keydown", { key: "Enter" });
         await settle();
         await settle();
       },

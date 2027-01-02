@@ -63,7 +63,7 @@ export const WIZ_ALL_APPS_TITLE = (os: string): string => `Set up all apps on ${
 export const ALL_APPS_BROWSERS_TITLE = "Browsers";
 export const ALL_APPS_BROWSER_STEPS: string[] = [
   "Chrome, Edge, Safari, Opera, Brave and most other browsers use this system setting — there is nothing to change in them. If a browser was open, close it completely. Then open it again.",
-  "Firefox: open \"Settings\" → \"General\" → \"Network Settings\" → \"Settings…\". Check that \"Use system proxy settings\" is selected (it is the default).",
+  "Firefox: in \"Settings\", search for proxy. Click \"Advanced settings\" → \"Configure proxy\" (in older versions, \"Settings…\"). Check that \"Use system proxy settings\" is selected (it is the default).",
   `Opera: turn off its built-in VPN — otherwise sites bypass ${NET_NAME}.`,
 ];
 export const ALL_APPS_LINUX_SMALL = "On Linux, Chrome and other Chromium-based browsers follow the GNOME or KDE proxy setting.";

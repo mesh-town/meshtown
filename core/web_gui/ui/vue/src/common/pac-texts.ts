@@ -67,8 +67,8 @@ export function stoppedNote(f: StopFacts, app: boolean): string {
 export const confirmStopText = (f: StopFacts): string => `Stop ${NET_NAME}? ` + stopOutcome(f) + STOP_BACK;
 
 export const FIREFOX_STEPS: string[] = [
-  "In Firefox, open \"Settings\" → \"General\". Scroll to \"Network Settings\".",
-  "Click \"Settings…\".",
+  "In Firefox, open \"Settings\" and type proxy in the search box.",
+  "Click \"Advanced settings\". Scroll to \"Proxy settings\" and click \"Configure proxy\". In older versions, click \"Settings…\".",
   "Choose \"Automatic proxy configuration URL\". Paste the address into the field below it.",
   "Click \"OK\".",
 ];

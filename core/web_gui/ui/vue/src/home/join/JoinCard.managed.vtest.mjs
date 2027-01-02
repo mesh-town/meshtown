@@ -38,6 +38,14 @@ describe("creating a network", () => {
     expect(card.bodiesTo(CREATE)).toEqual([{ label: "work" }]);
   });
 
+  it("Enter in the name field creates it, and a second Enter sends nothing more", async () => {
+    const card = await setup(nodeAnswering());
+    await card.when.createOpened();
+    await card.when.nameTyped("work");
+    await card.when.enterPressedTwice();
+    expect(card.bodiesTo(CREATE)).toEqual([{ label: "work" }]);
+  });
+
   it("the status says you are the admin and asks for a second admin", async () => {
     const card = await setup(nodeAnswering());
     await card.when.createOpened();
@@ -163,6 +171,12 @@ function cardOf({ wrapper, store }) {
       },
       async createClicked() {
         await wrapper.get("#create-btn").trigger("click");
+        await flushPromises();
+      },
+      async enterPressedTwice() {
+        const field = wrapper.get("#create-label-input");
+        void field.trigger("keydown", { key: "Enter" });
+        void field.trigger("keydown", { key: "Enter" });
         await flushPromises();
       },
       async joinClicked() {
