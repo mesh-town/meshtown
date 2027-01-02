@@ -1,11 +1,14 @@
 package app.meshtown;
 
 import android.app.Activity;
+import android.content.ActivityNotFoundException;
 import android.content.Intent;
+import android.net.Uri;
 import android.webkit.WebResourceError;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import android.widget.Toast;
 
 /** Routes the page's special links to the app and retries the page load after an error. */
 final class PageClient extends WebViewClient {
@@ -36,11 +39,19 @@ final class PageClient extends WebViewClient {
             UpdateInstaller.start(activity, UpdateLink.source(url, BuildConfig.UPDATE_TEST_URL));
             return true;
         }
-        if ("https".equals(r.getUrl().getScheme())) {
-            activity.startActivity(new Intent(Intent.ACTION_VIEW, r.getUrl()));
+        if (PageLink.leavesApp(r.getUrl().getScheme(), r.getUrl().getHost())) {
+            openInBrowser(r.getUrl());
             return true;
         }
         return false;
+    }
+
+    private void openInBrowser(Uri url) {
+        try {
+            activity.startActivity(new Intent(Intent.ACTION_VIEW, url));
+        } catch (ActivityNotFoundException e) {
+            Toast.makeText(activity, "This device has no browser to open " + url, Toast.LENGTH_LONG).show();
+        }
     }
 
     @Override
