@@ -7,16 +7,20 @@ final class PollPace {
 
     private PollPace() {}
 
-    /**
-     * The tunnel needs a fresh notification, the screen needs a fresh page, a pending tunnel restore
-     * needs fresh path probes; with none of them, poll rarely.
-     */
-    static long nodePollMs(boolean tunnelOn, boolean appVisible, boolean restoring) {
-        return idle(tunnelOn, appVisible, restoring) ? SLOW_MS : FAST_MS;
+    /** An idle node is polled rarely. */
+    static long nodePollMs(boolean idle) {
+        return idle ? SLOW_MS : FAST_MS;
     }
 
-    /** True when nobody needs the node: the tunnel is off, the app is hidden and no restore is pending. */
-    static boolean idle(boolean tunnelOn, boolean appVisible, boolean restoring) {
-        return !(tunnelOn || appVisible || restoring);
+    /**
+     * True when nobody needs fresh data from the node: the app is hidden, no tunnel restore is pending,
+     * and the tunnel is off or can rest. The tunnel can rest when the screen is off and the path through
+     * the exit has answered ({@link PathGate}); until then the app needs fresh path probes.
+     */
+    static boolean idle(boolean tunnelOn, boolean appVisible, boolean restoring, boolean screenOff, boolean pathReady) {
+        if (appVisible || restoring) {
+            return false;
+        }
+        return !tunnelOn || (screenOff && pathReady);
     }
 }
