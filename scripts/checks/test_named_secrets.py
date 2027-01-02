@@ -3,7 +3,7 @@
 import re
 import unittest
 
-from workflow_text import WORKFLOWS, code, local_calls
+from workflow_text import WORKFLOWS, code, local_calls, trigger_block
 
 ANDROID = {"ANDROID_KEYSTORE_B64", "ANDROID_KEYSTORE_PASS", "ANDROID_KEY_ALIAS"}
 DIST = {"DIST_DEPLOY_KEY", "DIST_APT_KEY"}
@@ -31,9 +31,8 @@ def passed(job_text):
 
 def declared(name):
     """Names of the optional secrets under `workflow_call:`."""
-    call = re.search(r"^  workflow_call:\n((?:    .*\n|\n)*)", code(name) + "\n", re.M).group(1)
-    block = re.search(r"^    secrets:\n((?:      .*\n)*)", call, re.M)
-    return set(re.findall(r"^      (\w+):\n        required: false$", block.group(1), re.M)) if block else set()
+    block = trigger_block(name, "workflow_call", "secrets")
+    return set(re.findall(r"^      (\w+):\n        required: false$", block, re.M))
 
 
 class NamedSecrets(unittest.TestCase):

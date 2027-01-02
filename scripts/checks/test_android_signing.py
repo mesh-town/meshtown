@@ -6,13 +6,13 @@ The signing step of android.yml and build.sh run here in bash, with stubs instea
 import os
 import re
 import shutil
-import stat
 import subprocess
 import tempfile
 import unittest
 from pathlib import Path
 
-from workflow_text import WORKFLOWS, code, jobs, step_script, triggers
+from workflow_fixtures import executable, run_step
+from workflow_text import WORKFLOWS, code, jobs, triggers
 
 BUILD_SH = Path(__file__).resolve().parents[2] / "platforms" / "android" / "build" / "build.sh"
 RELEASE_CALLERS = ("release.yml", "dist-from-release.yml")
@@ -127,10 +127,9 @@ pathlib.Path(sys.argv[2]).mkdir()
 pathlib.Path(sys.argv[2], "meshtown-1.2.3.apk").write_text("apk")
 ''')
     (root / "runner").mkdir()
-    env = {"PATH": os.environ["PATH"], "RUNNER_TEMP": str(root / "runner"), "KEYSTORE_B64": "a2V5",
+    env = {"RUNNER_TEMP": str(root / "runner"), "KEYSTORE_B64": "a2V5",
            "MESHTOWN_ANDROID_KEYSTORE_PASS": "pass", "MESHTOWN_ANDROID_KEY_ALIAS": "alias"}
-    return subprocess.run(["bash", "-c", step_script("android.yml", "Sign the APK")], cwd=root, env=env,
-                          capture_output=True, text=True)
+    return run_step(root, "android.yml", "Sign the APK", env)
 
 
 def key_env():
@@ -172,12 +171,6 @@ touch "app/build/outputs/apk/$out"
         done = subprocess.run(["bash", str(copy)], env=env, capture_output=True, text=True)
         seen = (root / "seen").read_text() if (root / "seen").exists() else ""
         return done, seen, sorted(p.name for p in (root / "dist" / "android").glob("*.apk"))
-
-
-def executable(path, text):
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(text)
-    path.chmod(path.stat().st_mode | stat.S_IXUSR)
 
 
 if __name__ == "__main__":

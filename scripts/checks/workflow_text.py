@@ -2,9 +2,11 @@
 
 import itertools
 import re
+from collections import namedtuple
 from pathlib import Path
 
 WORKFLOWS = Path(__file__).resolve().parents[2] / ".github" / "workflows"
+Step = namedtuple("Step", "name condition script text")
 
 
 def code(name):
@@ -23,6 +25,24 @@ def triggers(text):
     """Names of the events under the `on:` key."""
     block = re.search(r"^on:\n((?:[ ].*\n|\n)*)", text, re.M).group(1)
     return re.findall(r"^  ([a-z_]+):", block, re.M)
+
+
+def trigger_block(name, trigger, key):
+    """The text under `inputs:` or `secrets:` of one event, empty if the event has no such key."""
+    event = re.search(rf"^  {trigger}:\n((?:    .*\n|\n)*)", code(name) + "\n", re.M).group(1)
+    return _first(rf"^    {key}:\n((?:      .*\n|\n)*)", event)
+
+
+def steps(job_text):
+    """The steps of a job; the name, the condition and the script are empty where a step has none."""
+    texts = re.split(r"^      - ", job_text.split("    steps:\n", 1)[1], flags=re.M)[1:]
+    return [Step(_first(r"\Aname: (.+)", text), _first(r"^        if: (.+)", text),
+                 _first(r"^        run: (.*\n?(?:          .*\n?|\n)*)", text), text) for text in texts]
+
+
+def _first(pattern, text):
+    found = re.search(pattern, text, re.M)
+    return found.group(1) if found else ""
 
 
 def step_script(name, step, job=None):
