@@ -12,7 +12,7 @@ brew install mesh-town/macos/meshtown
 ```
 
 Then `meshtown` opens the tray app, and `meshtown` with arguments works as the command-line program. The formula also
-installs `meshtown-cli`; `meshtown-cli run` runs the node in a terminal until Ctrl+C. To update, run `brew upgrade meshtown`.
+installs `meshtown-cli`; `meshtown-cli run` runs the node in a terminal until Ctrl+C.
 
 Homebrew 7 refuses formulas from a tap it does not trust yet; the full name above trusts the formula. If you prefer
 `brew tap mesh-town/macos` first, run `brew trust mesh-town/macos` before `brew install meshtown`.
@@ -20,15 +20,42 @@ Homebrew 7 refuses formulas from a tap it does not trust yet; the full name abov
 **Without Homebrew**, download [MeshTown-macos-arm64.zip](https://github.com/mesh-town/meshtown-dist/raw/main/macos/MeshTown-macos-arm64.zip)
 (Apple silicon) or [MeshTown-macos-x86_64.zip](https://github.com/mesh-town/meshtown-dist/raw/main/macos/MeshTown-macos-x86_64.zip)
 (Intel). The builds are not signed with a publisher certificate, and Apple has not notarized them (scanned them for
-malware). So Gatekeeper, the macOS check of downloaded apps, blocks the first start of a zip that you downloaded in a
-browser. To allow it, open **System Settings → Privacy & Security** and click **Open Anyway**. Or remove the quarantine
-mark in a terminal:
+malware). Unzip the file and move `MeshTown.app` to Applications. Safari unzips the file by itself.
+
+Gatekeeper, the macOS check of downloaded apps, blocks the first start of a zip that you downloaded in a browser. To allow it:
+
+1. Open `MeshTown.app`. In the warning **"MeshTown" Not Opened**, click **Done**, not **Move to Trash**.
+2. Open **System Settings → Privacy & Security**, scroll down and click **Open Anyway**.
+3. In the next window, click **Open Anyway** again and enter the administrator password. Mesh Town starts.
+
+Or remove the quarantine mark in a terminal, then open the app:
 
 ```sh
-xattr -dr com.apple.quarantine /path/to/MeshTown.app
+xattr -dr com.apple.quarantine /Applications/MeshTown.app
 ```
 
 Homebrew does not set this mark, which is why no window appears there.
+
+### Update on macOS
+
+- **Homebrew:** run `brew upgrade meshtown`. Then click **Quit Mesh Town** in the menu of the menu bar icon and run `meshtown`
+  again. Until then, the old version runs.
+- **Zip:** click **Quit Mesh Town** first: macOS does not replace an app that is open. Download the zip again and replace
+  `MeshTown.app` in Applications. Gatekeeper blocks the new version too, so do the steps above again.
+
+### Remove from macOS
+
+1. If **Start at login** is on, turn it off on the Settings tab of the Mesh Town page.
+2. Click **Quit Mesh Town** in the menu of the menu bar icon. If you skip this step, Mesh Town continues to run.
+3. If you turned on the [virtual network](TUNNEL-MODE.md), remove its service before you remove the app. macOS asks for the administrator password.
+   - Homebrew: `meshtown tunnel-service uninstall`
+   - Zip: `/Applications/MeshTown.app/Contents/MacOS/meshtown tunnel-service uninstall`
+4. Remove the app. With Homebrew, run `brew uninstall meshtown`. Without Homebrew, move `MeshTown.app` to the Trash.
+5. If you set the setup address (PAC) in macOS, turn it off: **System Settings → Network →** your network **→ Details… → Proxies →
+   Automatic Proxy Configuration**.
+
+The settings stay in `~/Library/Application Support/meshtown`. This folder holds the town key and the secret key of this computer. To delete
+them too, delete the folder.
 
 ## Windows, Linux, Android
 
