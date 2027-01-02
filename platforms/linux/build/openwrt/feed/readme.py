@@ -41,6 +41,8 @@ Update:
 
     opkg update && opkg upgrade meshtown
 
+If one of the package lists does not load, the command stops before the upgrade. Then run only the second part.
+
 Remove:
 
     opkg remove meshtown
@@ -56,6 +58,8 @@ Manual setup instead of the script (`ARCH` is the value of `DISTRIB_ARCH` in `/e
 Update:
 
     apk update && apk upgrade meshtown
+
+If one of the package lists does not load, the command stops before the upgrade. Then run only the second part.
 
 Remove:
 

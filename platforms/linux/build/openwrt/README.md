@@ -54,6 +54,9 @@ Run the command for your OpenWrt version only (`grep DISTRIB_RELEASE /etc/openwr
 - OpenWrt 24.10 (`opkg`): `opkg update && opkg upgrade meshtown`
 - OpenWrt 25.12 (`apk`): `apk update && apk upgrade meshtown`
 
+If one of the package lists of the router does not load, the command stops before the upgrade. Then run only the second part:
+`opkg upgrade meshtown` or `apk upgrade meshtown`.
+
 The package restarts the service. LuCI offers the same under System, Software. The feed holds only the current version;
 to go back to an older one, use the manual install.
 
@@ -121,8 +124,8 @@ Requirements and conventions:
 The service runs `meshtown run --config /etc/meshtown/config.json` as root. The script variables `EXIT_FLAG` and
 `SOCKS_FLAG` (both empty by default) carry the `--exit`/`--no-exit` and `--socks`/`--no-socks` flags.
 
-The script creates `/etc/meshtown/` itself. On the first start without a config, the node creates a new town and
-writes the key to `config.json`. Nothing lives in `/tmp`.
+The script creates `/etc/meshtown/` itself. On the first start without a town, the node opens its page and waits.
+Join or create a town on the page, or see "Joining an existing town" below. Nothing lives in `/tmp`.
 
 ## Installation steps
 
@@ -134,7 +137,8 @@ Step 0, checks before installation (they change nothing):
 Expected output:
 
 - No process id: no node was started by hand from `/tmp`.
-- Ports 1080 and 7777 free. If a port is taken, the node does not start and goes into a crash loop.
+- Ports 1080 and 7777 free. If port 1080 is taken, the node does not start and goes into a crash loop. If port 7777 is
+  taken, a node without a town does the same. A node in a town runs without its page, and the log shows the reason.
 - At least 20 MB free on `/overlay`.
 - `newline_ok`: `/etc/sysupgrade.conf` ends with a newline. OpenWrt has no `od`. Step 4 writes a leading newline anyway;
   without it, the first new line would stick to the last line of the file, and that line would stop being preserved on a
@@ -292,8 +296,8 @@ To change the choice, run `meshtown access ifaces --config /etc/meshtown/config.
 
 ## Good to know
 
-- **Log.** procd puts the node output into `logread` under the name `meshtown`. The new town key and the node page
-  link with the token end up there in plain text, visible to everyone with access to the router. The log ring
+- **Log.** procd puts the node output into `logread` under the name `meshtown`. The node page link with
+  the token ends up there in plain text, visible to everyone with access to the router. The log ring
   `logd -S 128` (128 KiB) holds about 3.5 hours at node idle (about 620 bytes a minute). To wipe it:
   `/etc/init.d/log restart`.
 - **Restart on crash.** `respawn 60 5 10` means a 5 s pause between restarts. After 10–11 quick restarts in a row, procd
@@ -338,7 +342,7 @@ The manual install touches only these places:
 Beyond the table:
 
 - **Outbound connections** of the node: DHT bootstrap and peer connections (UDP), country lookup (`ipwho.is`, then `api.country.is`, then Cloudflare), DoH `1.1.1.1`.
-- **Log:** `logread` shows the new town key (first start) and the node page link with the token (every start).
+- **Log:** `logread` shows the node page link with the token until a password is set.
 - **Overlay space:** about 10 MB of binary plus a growing `/etc/meshtown/docs-store/`. Its size and the NAND wear from
   the write rate are not measured.
 - **Joining an existing town** (`meshtown join`) writes the town key to `config.json`. It is a separate step.

@@ -74,10 +74,10 @@ If the directory does not exist, RouterOS creates it. Do not delete it. If you d
 - `logging=yes` writes the node's output to the RouterOS log. The sign-in link appears there at the first start.
 - `start-on-boot=yes` starts the node after a router reboot.
 - `dns=` sets the container's DNS server. If `/ip/dns` has servers, remove `dns=`.
-- There is an image for each architecture: `ghcr.io/mesh-town/meshtown:<version>-arm64`, `<version>-arm` and `<version>-amd64`. The plain tag (`latest` or `<version>`) should give you the right image. If the container does not start and shows an "exec format" error, use the tag of your architecture (`/system/resource/print`, field `architecture-name`).
+- There is an image for each architecture: `ghcr.io/mesh-town/meshtown:<version>-arm64`, `<version>-arm` and `<version>-amd64`. The plain tag (`latest` or `<version>`) should give you the right image. If RouterOS writes "architecture mismatch" (7.25) or "exec format", the image is for another processor. Use the tag of your architecture (`/system/resource/print`, field `architecture-name`).
 - If you see a certificate error while pulling, check the router clock first. If the clock is correct and the error stays, set `check-certificate=no`. This stops the certificate check for this container. Use it only if nothing else helps.
 
-Wait until `/container/print` shows `status=stopped`. This means that RouterOS unpacked the image. Then start the container:
+Wait until `/container/print` shows that the container is stopped. This means that RouterOS unpacked the image. Older versions show `status=stopped`. RouterOS 7.25 shows the state as a letter before the name. Then start the container:
 
 ```
 /container/start meshtown
@@ -102,7 +102,7 @@ The node prints a sign-in link to its output. Find it in the RouterOS log:
 /log print where topics~"container"
 ```
 
-The link looks like `http://172.17.0.2:7777/?token=...`. Open the link without changes, in a browser on a computer in your LAN. The token works once and expires after 10 minutes. If the token does not work, restart the container (`/container/stop meshtown`, then `/container/start meshtown`). The node prints a new link. To join a town, click "Join with an invite" on the page. Then paste the invite into "Invite you received". To create a town, click "Create a new town".
+The log shows two addresses. Open the one that starts with `http://172.17.0.2:7777/?token=`, in a browser on a computer in your LAN. Do not change the link. The address `127.0.0.1` works only inside the container. The token works once and expires after 10 minutes. If the token does not work, restart the container (`/container/stop meshtown`, then `/container/start meshtown`). The node prints a new link. When the container runs, `/container/print` shows the letter `R` before its name. To join a town, click "Join with an invite" on the page. Then paste the invite into "Invite you received". To create a town, click "Create a new town".
 
 ## Page and proxy
 
