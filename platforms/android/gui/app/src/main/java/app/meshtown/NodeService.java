@@ -248,8 +248,13 @@ public class NodeService extends Service {
     /** Tells the node about a change of the idle mode; a refused call is sent again on the next tick. */
     private void syncIdle() {
         Boolean idle = idleSync.due(idle());
-        if (idle != null && NodeApi.setIdle(this, idle)) {
+        if (idle == null) {
+            return;
+        }
+        if (NodeApi.setIdle(this, idle)) {
             idleSync.sent(idle);
+        } else {
+            idleSync.reset();
         }
     }
 
