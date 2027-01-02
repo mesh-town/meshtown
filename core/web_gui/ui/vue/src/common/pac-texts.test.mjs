@@ -222,10 +222,10 @@ describe("proxy scope choice", () => {
     for (const k of ["SCOPE_QUESTION", "SCOPE_SYSTEM", "SCOPE_BROWSER"]) assert.ok(!(k in texts), k);
   });
 
-  it("FIREFOX_STEPS — Settings, Network Settings, the automatic URL, OK; no copy step", () => {
+  it("FIREFOX_STEPS — Settings, the search for proxy, the automatic URL, OK; no copy step", () => {
     assert.deepEqual(texts.FIREFOX_STEPS, [
-      "In Firefox, open \"Settings\" → \"General\". Scroll to \"Network Settings\".",
-      "Click \"Settings…\".",
+      "In Firefox, open \"Settings\" and type proxy in the search box.",
+      "Click \"Advanced settings\". Scroll to \"Proxy settings\" and click \"Configure proxy\". In older versions, click \"Settings…\".",
       "Choose \"Automatic proxy configuration URL\". Paste the address into the field below it.",
       "Click \"OK\".",
     ]);

@@ -46,6 +46,7 @@ function joined(result: InviteOutcome, slot: string | null): void {
 }
 
 async function create(): Promise<void> {
+  if (form.busy) return;
   const result = await addNetwork(form, store, defaultHomeDeps, "create");
   const slot = form.slot ?? null;
   const text = addedBannerText(store, form, result);
@@ -104,7 +105,7 @@ function cancelled(): void {
     </InviteForm>
     <Stack v-else id="add-net-create-box" gap="s">
       <Field :label="HOME_CREATE_LABEL" for-id="add-net-label-input">
-        <input type="text" class="input" :class="{ 'field-error': form.labelError }" id="add-net-label-input" v-model="form.label" @input="form.labelError = null" :placeholder="ADD_NET_CREATE_PLACEHOLDER">
+        <input type="text" class="input" :class="{ 'field-error': form.labelError }" id="add-net-label-input" v-model="form.label" @input="form.labelError = null" :placeholder="ADD_NET_CREATE_PLACEHOLDER" @keydown.enter.prevent="create">
       </Field>
       <p class="field-error-text" id="add-net-label-error" role="alert" :hidden="!form.labelError">{{ form.labelError }}</p>
       <ButtonRow>

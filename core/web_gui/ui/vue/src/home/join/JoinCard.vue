@@ -78,7 +78,7 @@ const statusText = computed(() => (refusedText(refusal.info.value) === null && !
     <div id="create-box" :hidden="!showCreate">
       <Stack gap="s">
       <Field :label="HOME_CREATE_LABEL" for-id="create-label-input">
-        <input type="text" class="input" :class="{ 'field-error': form.labelError }" id="create-label-input" v-model="form.label" @input="form.labelError = null" :placeholder="HOME_CREATE_PLACEHOLDER">
+        <input type="text" class="input" :class="{ 'field-error': form.labelError }" id="create-label-input" v-model="form.label" @input="form.labelError = null" :placeholder="HOME_CREATE_PLACEHOLDER" @keydown.enter.prevent="j.create">
       </Field>
       <p class="field-error-text" id="create-label-error" role="alert" :aria-label="HOME_CREATE_ERROR_ARIA" :hidden="!form.labelError">{{ form.labelError }}</p>
       <ButtonRow>
