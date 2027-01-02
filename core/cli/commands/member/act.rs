@@ -6,6 +6,7 @@ use super::cmd::MemberCmd;
 use super::list::clean;
 use super::open_invites;
 use super::resolve::resolve_member;
+use super::still_removed::still_removed;
 use crate::cli::args::Globals;
 use crate::cli::commands::client::{print_json, Node};
 use crate::cli::exit::UsageError;
@@ -98,7 +99,8 @@ fn already_text(cmd: &MemberCmd, label: &str) -> String {
     }
 }
 
-/// Resolves the member in the list the node just gave, sends the action and tells the result.
+/// Resolves the member in the list the node just gave, sends the action and tells the result. A member that
+/// stays removed after `unexclude` is an error.
 pub(super) fn run(
     node: &Node,
     cmd: &MemberCmd,
@@ -110,11 +112,13 @@ pub(super) fn run(
     let body = action_body(cmd, &id);
     let path = node.net_path(&format!("members/{}", cmd.verb()));
     let reply = node.call("POST", &path, Some(&body))?;
-    match g.json {
-        true => print_json(&reply),
-        false => tell(node, cmd, &label(list, &id), changed(&reply)),
+    let stays = still_removed(cmd, &reply, &id);
+    match (g.json, &stays) {
+        (true, _) => print_json(&reply),
+        (false, None) => tell(node, cmd, &label(list, &id), changed(&reply)),
+        (false, Some(_)) => {}
     }
-    Ok(())
+    stays.map_or(Ok(()), |text| Err(anyhow::Error::msg(text)))
 }
 
 /// The result for a person. A removal also names the invites that still work.
@@ -130,7 +134,7 @@ fn changed(reply: &Value) -> bool {
 }
 
 /// `<name> (<id>)`, or the id alone for a member with no name.
-fn label(list: &Value, id_full: &str) -> String {
+pub(super) fn label(list: &Value, id_full: &str) -> String {
     let rows = list["members"].as_array().map_or(&[][..], Vec::as_slice);
     let row = rows.iter().find(|m| m["id_full"].as_str() == Some(id_full));
     let id = row.and_then(|m| m["id"].as_str()).unwrap_or(id_full);
