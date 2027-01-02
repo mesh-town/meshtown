@@ -46,6 +46,7 @@ public class NodeService extends Service {
     private final ExitAlert exitAlert = new ExitAlert();
     private final ConnectGate gate = new ConnectGate();
     private final PathGate path = new PathGate();
+    private final PathWait pathWait = new PathWait();
     private final IdleSync idleSync = new IdleSync();
     private final ScreenWatch screen = new ScreenWatch(NodeService::wake);
     private String shown = "";
@@ -231,6 +232,7 @@ public class NodeService extends Service {
         boolean vpnOn = TunnelService.running;
         startPendingConnect(startPending, vpnOn);
         path.observe(s, vpnOn || restore.holding());
+        pathWait.observe(vpnOn && !appVisible && !path.ready(), now);
         publishPath();
         if (restore.update(Prefs.vpnWanted(this), s, vpnOn, path.ready(), now)) {
             Log.i(TAG, "restore: starting tunnel, path ready=" + path.ready());
@@ -242,7 +244,8 @@ public class NodeService extends Service {
     }
 
     private boolean idle() {
-        return PollPace.idle(TunnelService.running, appVisible, restore.holding(), screen.off(), path.ready());
+        return PollPace.idle(TunnelService.running, appVisible, restore.holding(), screen.off(),
+                path.ready() || pathWait.over(SystemClock.elapsedRealtime()));
     }
 
     /** Tells the node about a change of the idle mode; a refused call is sent again on the next tick. */

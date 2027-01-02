@@ -56,10 +56,10 @@ public class PollPaceTest {
     @Test
     public void tunnelOffKeepsTheOldRule() {
         for (boolean screenOff : new boolean[] {false, true}) {
-            for (boolean pathReady : new boolean[] {false, true}) {
-                assertTrue(PollPace.idle(false, false, false, screenOff, pathReady));
-                assertFalse(PollPace.idle(false, true, false, screenOff, pathReady));
-                assertFalse(PollPace.idle(false, false, true, screenOff, pathReady));
+            for (boolean pathCanRest : new boolean[] {false, true}) {
+                assertTrue(PollPace.idle(false, false, false, screenOff, pathCanRest));
+                assertFalse(PollPace.idle(false, true, false, screenOff, pathCanRest));
+                assertFalse(PollPace.idle(false, false, true, screenOff, pathCanRest));
             }
         }
     }
