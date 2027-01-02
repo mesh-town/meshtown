@@ -48,7 +48,7 @@ On Android, the update banner links to the APK. Download it and open it again. T
 
 On Debian and Ubuntu, use the apt package. It updates together with the other system packages ([Debian, Ubuntu (apt)](#debian-ubuntu-apt)).
 Console-only Linux builds are `meshtown-cli-linux-x86_64.tar.gz` and `meshtown-cli-linux-aarch64.tar.gz` in the same
-folder. Each system's folder also has `SHA256SUMS` and notes. Earlier versions are in
+folder. To unpack, start, update and remove an archive, see [Linux archive](#linux-archive). Each system's folder also has `SHA256SUMS` and notes. Earlier versions are in
 [GitHub Releases](https://github.com/mesh-town/meshtown-dist/releases).
 
 The Windows binary has no publisher signature. On the first start, Windows SmartScreen (the Windows check of downloaded programs) may show a warning.
@@ -108,15 +108,56 @@ To update, run the same command again. To remove Mesh Town, run:
 curl -fsSL https://mesh-town.github.io/meshtown-dist/linux/install.sh | sh -s -- --uninstall
 ```
 
+## Linux archive
+
+Use the archive on a system without apt, or to run Mesh Town without an installation. Run:
+
+```sh
+curl -LO https://github.com/mesh-town/meshtown-dist/raw/main/linux/meshtown-linux-$(uname -m).tar.gz
+tar -xzf meshtown-linux-$(uname -m).tar.gz
+cd meshtown-[0-9]*/
+./meshtown
+```
+
+The archive makes a folder with the version in its name. The last command starts the tray app. In a terminal or on a server,
+run `./meshtown run` instead. Where the documents say `meshtown`, type `./meshtown` in that folder.
+
+The console archive `meshtown-cli-linux-$(uname -m).tar.gz` makes a folder `meshtown-cli-…`. Start the node there with
+`./meshtown-cli run`.
+
+To update, click **Quit Mesh Town** in the menu of the icon, or press Ctrl+C in the terminal. Delete the old folder, then run
+the commands again. The settings are in `~/.config/meshtown` and stay. To remove Mesh Town, quit it and delete its folder.
+
 ## Flatpak
 
-To install, run:
+If the computer has no `flatpak` command, install it first. On Debian and Ubuntu, run `sudo apt install flatpak`.
+To install Mesh Town, run:
 
 ```sh
 flatpak install --user https://mesh-town.github.io/meshtown-dist/linux/flatpak/io.github.mesh_town.MeshTown.flatpakref
 ```
 
-To update, run `flatpak update`. The Flatpak build has no virtual network mode ([TUNNEL-MODE.md](TUNNEL-MODE.md)).
+Flatpak asks to add Flathub and to install the app: answer `y`. If the computer does not have the GNOME runtime yet, Flatpak
+downloads it too. Together they take about 2.5 GB on the disk.
+
+Start Mesh Town from the application menu, or run the command below. If the menu does not show it, sign out of the desktop and
+sign in again. Where the documents say `meshtown`, type this command:
+
+```sh
+flatpak run io.github.mesh_town.MeshTown
+```
+
+To update, run `flatpak update`. If the app is open, click **Quit Mesh Town** in the menu of its icon and start it again. Until
+then, the old version runs.
+
+The settings are in `~/.var/app/io.github.mesh_town.MeshTown/config/meshtown/config.json`. To remove Mesh Town, quit it and run
+the command below. The settings stay. To delete them too, add `--delete-data`:
+
+```sh
+flatpak uninstall --user io.github.mesh_town.MeshTown
+```
+
+The Flatpak build has no virtual network mode ([TUNNEL-MODE.md](TUNNEL-MODE.md)).
 
 ## Debian, Ubuntu (apt)
 
