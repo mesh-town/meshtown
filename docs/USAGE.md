@@ -254,7 +254,7 @@ Example — a contractor and one server. Create `contractor` on the office PC an
 meshtown member list                          # who is in the town
 meshtown member admit <member>                # let in a member who waits for admission
 meshtown member exclude <member> [--reason TEXT]   # remove a member from the town for everyone
-meshtown member unexclude <member>            # withdraw the removal
+meshtown member unexclude <member>            # cancel a removal that you made on this computer
 meshtown member block <member>                # refuse connections with a member, on this computer only
 meshtown member unblock <member>
 meshtown member admin <member> [--revoke]     # make a member an admin, or take the role away
@@ -295,6 +295,7 @@ If a name and an id start match different members, the command uses the name. If
 `admit`, `exclude`, `unexclude` and `admin` need the admin role in the town. `block` and `unblock` do not need it, because a block stays on this computer only.
 
 - If you choose your own computer or try to take the role from the only admin, the command refuses. It prints what the node said and what to do next.
+- `unexclude` cancels only the removal that this computer made. If another admin also removed the member, the member stays removed. The command then names that admin and exits with code 1. To accept the member again, run `meshtown member admit <member>`.
 - Repeating an action that is already done changes nothing and exits with code 0 (`Nothing changed: …`).
 - `--reason` can have up to 80 characters and no control characters. Only the removed member and the admins see it.
 - If an admin removed this computer, `status` prints `Removed by an admin: <reason>` under the town line. Without a reason it prints `Removed by an admin: no reason given`.
