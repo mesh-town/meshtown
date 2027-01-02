@@ -45,6 +45,13 @@ describe("in the phone app", () => {
     expect(w.find("[data-port-close]").exists()).toBe(false);
     expect(w.findAll("table[aria-label='Ports shared with you'] thead th")).toHaveLength(3);
   });
+
+  it("the hints name the browser of the phone and no button that the app does not have", () => {
+    const hints = show(true).findAll("#ports-net-details p.hint").map((p) => p.text());
+    expect(hints).toHaveLength(3);
+    expect(hints[0]).toContain("Tap an address to open it in the browser of this phone.");
+    expect(hints.join(" ")).not.toContain("Open on this computer");
+  });
 });
 
 describe("outside the app", () => {

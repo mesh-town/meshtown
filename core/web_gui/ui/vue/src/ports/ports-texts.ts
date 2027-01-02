@@ -84,6 +84,12 @@ export const PORTS_NET_HINTS = [
   "Mesh Town can't explain errors on https:// addresses: if one doesn't open, the browser shows its own error. To see why, open the same address with http:// at the start and :443 at the end — for example, http://home-openwrt.meshtown:443.",
   "For other apps, for example an SSH or file-sharing client, click “Open on this computer”. The port becomes available at 127.0.0.1. By default its number is the member's port plus 2000 (80 → 2080).",
 ];
+// The phone app opens an address in the browser of the phone and has no "Open on this computer".
+export const PORTS_NET_HINTS_APP = [
+  "Tap an address to open it in the browser of this phone. It works while Mesh Town is connected. Type addresses with http:// at the start, or the browser may search the web instead.",
+  PORTS_NET_HINTS[1],
+  "In other apps, for example an SSH client, type the member's name and the port from the address.",
+];
 export const PORTS_NO_BROWSER_HINT = "This browser doesn't use Mesh Town yet, so these links don't open.";
 export const PORTS_NO_BROWSER_LINK = "Connect this browser on the \"Home\" tab.";
 export const PORTS_SAME_NAME_HINT = "Some members have the same name, so their addresses end with the first characters of the member's id.";

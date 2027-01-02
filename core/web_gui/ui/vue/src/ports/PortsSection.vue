@@ -21,7 +21,7 @@ import { portKey, protoOf } from "./ports-proto.ts";
 import { portOf } from "../common/port-of.ts";
 import { usePortsActions } from "./use-ports-actions.ts";
 import { usePortsSave } from "./use-ports-save.ts";
-import { PORTS_COL_AUDIENCE, PORTS_COL_BROWSER, PORTS_COL_NAME, PORTS_COL_PEER, PORTS_COL_PORT, PORTS_COL_PROGRAMS, PORTS_COL_STATUS, PORTS_MINE_HINT, PORTS_LEAD, PORTS_LEAD_SUMMARY, PORTS_MINE_TITLE, PORTS_NET_DETAILS, PORTS_NET_HINTS, PORTS_NET_TITLE, PORTS_NO_BROWSER_HINT, PORTS_NO_BROWSER_LINK, PORTS_NO_STORE, PORTS_SAME_NAME_HINT, PORTS_EMPTY_OWN, PORTS_EMPTY_NET } from "./ports-texts.ts";
+import { PORTS_COL_AUDIENCE, PORTS_COL_BROWSER, PORTS_COL_NAME, PORTS_COL_PEER, PORTS_COL_PORT, PORTS_COL_PROGRAMS, PORTS_COL_STATUS, PORTS_MINE_HINT, PORTS_LEAD, PORTS_LEAD_SUMMARY, PORTS_MINE_TITLE, PORTS_NET_DETAILS, PORTS_NET_HINTS, PORTS_NET_HINTS_APP, PORTS_NET_TITLE, PORTS_NO_BROWSER_HINT, PORTS_NO_BROWSER_LINK, PORTS_NO_STORE, PORTS_SAME_NAME_HINT, PORTS_EMPTY_OWN, PORTS_EMPTY_NET } from "./ports-texts.ts";
 
 // The ports of one network: the members' ports shared with us and the ones we publish there.
 // The parent mounts it with `:key="slot"`, so statuses, errors and the open editor do not move between networks.
@@ -58,6 +58,7 @@ function startEdit(key: string): void {
 
 // The phone app only lists the shared ports: no "Ports you share" card and no column for opening them.
 const readonly = inAppPage();
+const hints = readonly ? PORTS_NET_HINTS_APP : PORTS_NET_HINTS;
 // The same check as "This browser" on Home: a browser that does not use Mesh Town cannot open the links.
 const { shown: probe } = useBrowserProbe(store);
 const browserOff = computed<boolean>(() => probe.value === "not-connected" && net.value.length > 0);
@@ -114,7 +115,7 @@ function usedTextFor(it: NetPortItem): (local: number) => string {
     <p v-if="sameName.size" class="hint">{{ PORTS_SAME_NAME_HINT }}</p>
     <details id="ports-net-details">
       <summary>{{ PORTS_NET_DETAILS }}</summary>
-      <Stack gap="s"><p v-for="h in PORTS_NET_HINTS" :key="h" class="hint">{{ h }}</p></Stack>
+      <Stack gap="s"><p v-for="h in hints" :key="h" class="hint">{{ h }}</p></Stack>
     </details>
    </Stack>
   </Card>
